@@ -181,9 +181,17 @@ select.sel{width:100%;font-family:inherit;font-size:15px;font-weight:600;color:v
 .toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 18px);transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:100px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:all .28s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mbtn{width:40px;padding:0 !important;flex:none}
+.mbtn svg{width:19px;height:19px}
+.mbtn .eq{display:none;gap:3px;align-items:flex-end;height:16px}
+.mbtn .eq i{display:block;width:3px;height:10px;background:#B8566D;border-radius:2px;animation:eqb .9s ease-in-out infinite}
+.mbtn .eq i:nth-child(2){animation-delay:-.3s}.mbtn .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eqb{0%,100%{height:4px}50%{height:16px}}
+.mbtn.playing{background:var(--rosa-bg);border-color:var(--rosa)}
+.mbtn.playing .note{display:none}.mbtn.playing .eq{display:flex}
 </style></head><body>
 <div id="app">
-<header class="topbar"><h1 class="serif brand-t" id="ttl">El Recetario</h1><button class="top-btn ghost" id="btnClear" hidden>Limpiar</button><button class="top-btn" id="btnAdd" aria-label="Crear receta">＋ Crear</button></header>
+<header class="topbar"><h1 class="serif brand-t" id="ttl">El Recetario</h1><button class="top-btn ghost mbtn" id="btnMusic" aria-label="Música de fondo" aria-pressed="false"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="eq"><i></i><i></i><i></i></span></button><button class="top-btn ghost" id="btnClear" hidden>Limpiar</button><button class="top-btn" id="btnAdd" aria-label="Crear receta">＋ Crear</button></header>
 <main id="main"><section class="screen active" id="s-recetas"></section><section class="screen" id="s-filtros"></section><section class="screen" id="s-favs"></section><section class="screen" id="s-plan"></section><section class="screen" id="s-shop"></section></main>
 <nav class="tabbar" aria-label="Navegación"><button data-go="recetas" class="on"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v6M12 3v8a3 3 0 0 1-3 3"/><path d="M17 21V3c-2 1-3.5 3.5-3.5 7 0 2 1 3 3.5 3"/></svg></span>Recetas</button><button data-go="filtros" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></span>Filtros<span class="tbadge" id="bFiltros" hidden></span></button><button data-go="favs" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg></span>Favoritos<span class="tbadge" id="bFavs" hidden></span></button><button data-go="plan" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>Plan</button><button data-go="shop" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span>Compras</button></nav>
 </div>
@@ -1269,5 +1277,78 @@ async function loadAllWiki(){
   if(new URLSearchParams(location.search).get('go')==='plan') go('plan');
   loadAllWiki();
 })();
+
+/* ================= MÚSICA DE FONDO (generada, sin archivos) ================= */
+const Music=(function(){
+  const BPM=76, E=60/BPM/2, SW=E*0.2;
+  const CH=[[48,'maj7'],[57,'m7'],[50,'m7'],[55,'dom7'],[53,'maj7'],[52,'m7'],[50,'m7'],[55,'dom7']];
+  const IV={maj7:[0,4,7,11],m7:[0,3,7,10],dom7:[0,4,7,10]};
+  const PENT=[72,74,76,79,81,84];
+  let ctx=null,master=null,fx=null,timer=null,on=false,step=0,nextT=0,noise=null;
+  const mtof=m=>440*Math.pow(2,(m-69)/12);
+  function impulse(c,sec,decay){ const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay); } return b; }
+  function build(c){
+    ctx=c; master=c.createGain(); master.gain.value=0;
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5200; lp.Q.value=0.3;
+    const comp=c.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=3;
+    fx=c.createGain(); const dry=c.createGain(); dry.gain.value=0.8; const wet=c.createGain(); wet.gain.value=0.35;
+    const conv=c.createConvolver(); conv.buffer=impulse(c,2.2,2.5);
+    fx.connect(dry); fx.connect(conv); conv.connect(wet); dry.connect(lp); wet.connect(lp); lp.connect(comp); comp.connect(master); master.connect(c.destination);
+    noise=c.createBuffer(1,c.sampleRate,c.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  function tone(t,midi,vel,dur,t1,t2,att){
+    const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vel,t+att); g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(2600,t); f.frequency.exponentialRampToValueAtTime(700,t+dur*0.8);
+    const o1=ctx.createOscillator(); o1.type=t1; o1.frequency.value=mtof(midi);
+    const o2=ctx.createOscillator(); o2.type=t2; o2.frequency.value=mtof(midi); o2.detune.value=6;
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(fx);
+    o1.start(t); o2.start(t); o1.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+  }
+  function kick(t,v){ v=v||1; const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(55,t+0.12); g.gain.setValueAtTime(0.42*v,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.25); o.connect(g); g.connect(master); o.start(t); o.stop(t+0.3); }
+  function nz(t,type,freq,q,vel,dur){ const s=ctx.createBufferSource(); s.buffer=noise; const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q; const g=ctx.createGain(); g.gain.setValueAtTime(vel,t); g.gain.exponentialRampToValueAtTime(0.0008,t+dur); s.connect(f); f.connect(g); g.connect(fx); s.start(t,Math.random()*0.5,dur+0.05); }
+  function playStep(s,base){
+    const bar=Math.floor(s/8)%CH.length,k=s%8,t=base+(k%2?SW:0)+Math.random()*0.012;
+    const root=CH[bar][0],notes=IV[CH[bar][1]].map(i=>root+12+i);
+    if(k===0){ notes.forEach((n,i)=>tone(t+i*0.018,n,0.07,2.4,'sine','triangle',0.008)); tone(t,root,0.30,1.6,'sine','sine',0.01); kick(t); }
+    if(k===3){ tone(t,notes[2],0.05,1.3,'sine','triangle',0.008); tone(t+0.012,notes[3],0.05,1.3,'sine','triangle',0.008); }
+    if(k===4) tone(t,root+7,0.16,0.9,'sine','sine',0.01);
+    if(k===5){ tone(t,notes[1],0.045,1.1,'sine','triangle',0.008); kick(t,0.7); }
+    if(k===2||k===6) nz(t,'bandpass',1800,0.8,0.11,0.14);
+    nz(t,'highpass',7000,0.7,k%2?0.03:0.045,0.05);
+    if((k===2||k===4||k===7)&&Math.random()<0.28) tone(t,PENT[Math.floor(Math.random()*PENT.length)],0.05,1.7,'sine','sine',0.01);
+  }
+  function sched(upTo){ while(nextT<upTo){ playStep(step,nextT); step++; nextT+=E; } }
+  function ensure(){ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false; build(new AC()); } return true; }
+  async function play(){
+    if(!ensure()) return false;
+    try{ await ctx.resume(); }catch(e){ return false; }
+    on=true; step=Math.ceil(step/8)*8; nextT=ctx.currentTime+0.08; sched(ctx.currentTime+0.3);
+    clearInterval(timer); timer=setInterval(()=>sched(ctx.currentTime+0.3),90);
+    const now=ctx.currentTime; master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value,now); master.gain.linearRampToValueAtTime(0.6,now+0.8);
+    return true;
+  }
+  function pause(){
+    if(!ctx||!on) return; on=false;
+    const now=ctx.currentTime; master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value,now); master.gain.linearRampToValueAtTime(0,now+0.5);
+    setTimeout(()=>{ if(!on){ clearInterval(timer); timer=null; try{ctx.suspend()}catch(e){} } },650);
+  }
+  function offline(oc,sec){ build(oc); master.gain.value=0.6; step=0; nextT=0.05; sched(sec); return oc.startRendering().then(buf=>{ const d=buf.getChannelData(0); let pk=0,sum=0; for(let i=0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>pk)pk=a; sum+=d[i]*d[i]; } const win=[]; const w=oc.sampleRate; for(let s=0;s<Math.floor(d.length/w);s++){ let x=0; for(let i=s*w;i<(s+1)*w;i++) x+=d[i]*d[i]; win.push(+Math.sqrt(x/w).toFixed(4)); } return {peak:+pk.toFixed(3),rms:+Math.sqrt(sum/d.length).toFixed(4),win}; }); }
+  return {play,pause,isOn:()=>on,offline};
+})();
+const mBtn=$('#btnMusic');
+function paintMusic(){ mBtn.classList.toggle('playing',Music.isOn()); mBtn.setAttribute('aria-pressed',String(Music.isOn())); }
+mBtn.addEventListener('click',async()=>{
+  if(Music.isOn()){ Music.pause(); LS.set('recetario_music',0); toast('Música en pausa'); }
+  else { const ok=await Music.play(); if(ok){ LS.set('recetario_music',1); toast('Música activada ♫'); } else toast('No se pudo activar el audio'); }
+  paintMusic();
+});
+if(LS.get('recetario_music',0)===1){
+  document.addEventListener('pointerdown',function f(e){ if(e.target.closest&&e.target.closest('#btnMusic')) return; document.removeEventListener('pointerdown',f); if(!Music.isOn()) Music.play().then(paintMusic); },{passive:true});
+}
+let musicResume=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ if(Music.isOn()){ musicResume=true; Music.pause(); paintMusic(); } }
+  else if(musicResume){ musicResume=false; Music.play().then(paintMusic); }
+});
 
 </script></body></html>
