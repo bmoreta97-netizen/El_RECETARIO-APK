@@ -1,0 +1,5 @@
+EL RECETARIO — instalar en el celular (sin GitHub)
+1) Entra a https://app.netlify.com/drop desde una computadora y arrastra ESTA carpeta (recetario-pwa).
+2) Netlify te da un link con https. Ábrelo en el celular.
+3) Android (Chrome): menú ⋮ -> "Instalar aplicación".
+   iPhone (Safari): Compartir -> "Añadir a pantalla de inicio".
