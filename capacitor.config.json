@@ -1,0 +1,11 @@
+{
+  "appId": "com.elrecetario.app",
+  "appName": "El Recetario",
+  "webDir": "www",
+  "backgroundColor": "#FBF4E2",
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#FBF4E2", "showSpinner": false },
+    "StatusBar": { "style": "LIGHT", "backgroundColor": "#FBF4E2" }
+  }
+}

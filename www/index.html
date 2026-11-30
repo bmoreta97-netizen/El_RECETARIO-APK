@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#FBF4E2"><title>El Recetario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>:root{--bg:#FBF4E2;--paper:#FFFCF4;--ink:#3B2C35;--ink-soft:#8B7A85;--line:#EFE1C4;
+--verde:#7C9473;--verde-bg:#E7EEDF;--rosa:#D97E92;--rosa-bg:#F7E3E6;--miel:#D69A3D;--miel-bg:#F6E7C9;--cielo:#5C8FA8;--cielo-bg:#DFEAEE;--lavanda:#8A76A6;--lavanda-bg:#EAE2F0;
+--tab-h:68px;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font-family:'Figtree',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.mono{font-family:'Space Mono',monospace}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.topbar{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 18px 10px;background:var(--bg)}
+.topbar h1{flex:1;font-size:30px;line-height:1.1;letter-spacing:-.01em;min-width:0}
+.topbar h1.brand-t{font-size:34px}
+.top-btn{border:none;background:var(--ink);color:#fff;height:40px;min-width:40px;padding:0 14px;border-radius:100px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.top-btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.top-btn[hidden]{display:none}
+#main{flex:1;min-height:0;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:4px 18px calc(var(--tab-h) + var(--safe-b) + 26px);display:none;-webkit-overflow-scrolling:touch}
+.screen.active{display:block;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safe-b))}
+.tabbar button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--ink-soft);font-size:10.5px;font-weight:700;position:relative}
+.tabbar svg{width:23px;height:23px}
+.tabbar button.on{color:#B8566D}
+.tabbar button.on .ti{background:var(--rosa-bg)}
+.ti{width:52px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.tbadge{position:absolute;top:2px;left:calc(50% + 8px);background:var(--rosa);color:#fff;font-size:9.5px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.tbadge[hidden]{display:none}
+/* search + chips */
+.search{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:100px;padding:0 16px;height:46px;box-shadow:0 2px 0 var(--line)}
+.search svg{opacity:.5;flex:none}
+.search input{flex:1;border:none;outline:none;background:none;font-size:15px;font-family:inherit;color:var(--ink);min-width:0}
+.chiprow{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 4px;margin:0 -18px;scrollbar-width:none}
+.chiprow::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:13px;font-weight:600;padding:8px 15px;border:1px solid var(--line);border-radius:100px;background:var(--paper);color:var(--ink-soft);white-space:nowrap}
+.chip.on{background:var(--ca,var(--ink));border-color:var(--ca,var(--ink));color:#fff}
+.afrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.afchip{font-size:12px;font-weight:700;padding:6px 12px;border-radius:100px;background:var(--verde-bg);color:#4E6B46;border:none}
+.aflink{font-size:12px;font-weight:700;color:#B8566D;background:none;border:none;text-decoration:underline;padding:6px 4px}
+.count{margin:12px 2px 10px;font-size:12px;color:var(--ink-soft)}
+/* recipe cards */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+.rcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;position:relative;transition:transform .12s}
+.rcard:active{transform:scale(.97)}
+.thumb{position:relative;height:112px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.6),transparent 60%),var(--bg-t,var(--verde-bg));overflow:hidden}
+.thumb svg{width:70px;height:70px;filter:drop-shadow(0 5px 5px rgba(59,44,53,.12))}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.heart{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:#B7A9AF;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(59,44,53,.15)}
+.heart.on{color:#D9455F}
+.rbody{padding:11px 13px 13px}
+.rbody small{display:block;font-size:10.5px;font-weight:700;color:var(--c,var(--verde));text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbody h3{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:19px;line-height:1.15;margin-top:3px}
+.rmeta{display:flex;gap:10px;margin-top:8px;font-size:11px;color:var(--ink-soft);flex-wrap:wrap}
+.pill{display:inline-block;margin-top:8px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:100px}
+.pill.warn{background:var(--miel-bg);color:#9A6414}
+.empty{text-align:center;padding:56px 20px;color:var(--ink-soft)}
+.empty .big{font-size:46px;margin-bottom:8px}
+.empty p{font-family:'Instrument Serif',serif;font-style:italic;font-size:23px;color:var(--ink);margin-bottom:6px}
+.empty span{font-size:13.5px;display:block;max-width:30ch;margin:0 auto}
+.btn{border:none;background:var(--ink);color:#fff;font-weight:700;font-size:14.5px;padding:13px 22px;border-radius:100px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.rosa{background:var(--rosa)} .btn.soft{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.4}
+/* filtros */
+.fsec{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.fsec h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-soft);font-weight:700;margin-bottom:10px}
+select.sel{width:100%;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238B7A85' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hinfo{margin-top:12px;background:var(--verde-bg);border-radius:14px;padding:14px 16px;font-size:13px}
+.hinfo .t{font-family:'Instrument Serif',serif;font-style:italic;font-size:20px;margin-bottom:6px}
+.hinfo b{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft)}
+.hinfo p{margin:2px 0 8px}
+.disc{margin-top:10px;font-size:11.5px;color:var(--ink-soft);border-left:4px solid var(--rosa);padding:8px 12px;background:var(--paper);border-radius:10px;line-height:1.5}
+.stickybar{position:sticky;bottom:0;padding:26px 0 4px;margin-bottom:-4px;background:linear-gradient(rgba(251,244,226,0),var(--bg) 55%)}
+/* plan */
+.sumrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+.sumrow p{font-size:13.5px;color:var(--ink-soft)}
+.dayrow{display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:10px;width:100%;text-align:left}
+.dayrow.today{border-color:var(--rosa);box-shadow:0 0 0 2px var(--rosa-bg)}
+.dlabel{width:74px;flex:none;padding-left:6px}
+.dlabel b{display:block;font-size:14px}
+.dlabel small{font-size:10.5px;color:var(--rosa);font-weight:700}
+.dmini{width:54px;height:54px;border-radius:14px;overflow:hidden;flex:none}
+.dmini .thumb{height:54px}.dmini .thumb svg{width:34px;height:34px}
+.dtxt{flex:1;min-width:0}
+.dtxt h3{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:18px;line-height:1.15}
+.dtxt span{font-size:11.5px;color:var(--ink-soft)}
+.dadd{flex:1;color:var(--ink-soft);font-size:14px;font-weight:600;border:1.5px dashed var(--line);border-radius:14px;padding:16px;text-align:center}
+.dx{flex:none;width:32px;height:32px;border-radius:50%;border:none;background:var(--rosa-bg);color:#B8566D;font-size:15px}
+/* compras */
+.sgroup{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px 6px;margin-bottom:12px}
+.sgroup h2{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:20px}
+.sgroup small{font-size:11px;color:var(--ink-soft);font-weight:700}
+.sitem{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px;width:100%;background:none;border-left:none;border-right:none;border-bottom:none;text-align:left}
+.sitem:first-of-type{margin-top:8px}
+.box{width:22px;height:22px;border-radius:7px;border:2px solid var(--verde);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.sitem.done .box{background:var(--verde)}
+.sitem.done span{text-decoration:line-through;color:var(--ink-soft)}
+/* detail */
+.layer{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);visibility:hidden}
+.layer.open{transform:none;visibility:visible}
+.dscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(30px + var(--safe-b))}
+.dhero{position:relative}
+.dhero .thumb{height:calc(230px + var(--safe-t))}
+.dhero .thumb svg{width:120px;height:120px;margin-top:var(--safe-t)}
+.dtop{position:absolute;left:14px;right:14px;top:calc(12px + var(--safe-t));display:flex;justify-content:space-between;z-index:5}
+.rbtn{width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 8px rgba(59,44,53,.18);color:var(--ink)}
+.rbtn.on{color:#D9455F}
+.photo{position:absolute;right:14px;bottom:12px;z-index:5;display:flex;gap:6px}
+.photo button{border:none;background:rgba(255,255,255,.92);border-radius:100px;padding:8px 13px;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px rgba(59,44,53,.18)}
+.dbody{padding:20px 20px 0}
+.dbody h2{font-size:32px;line-height:1.08}
+.dcat{font-size:11.5px;font-weight:700;margin:8px 0 12px;display:flex;align-items:center;gap:6px;letter-spacing:.04em}
+.flagimg{width:18px;height:13px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.ddesc{font-size:14.5px;color:var(--ink-soft);line-height:1.65}
+.dmeta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+.dmeta div{background:var(--bg);border-radius:14px;padding:10px 6px;text-align:center}
+.dmeta span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+.dmeta strong{font-size:12.5px;display:block;margin-top:3px;line-height:1.2}
+.dact{display:flex;gap:10px;margin-bottom:18px}
+.dact .btn{flex:1;padding:13px 10px;font-size:14px}
+.tabs{display:flex;gap:6px;background:var(--bg);border-radius:100px;padding:5px;margin-bottom:16px;position:sticky;top:0;z-index:4}
+.tabs button{flex:1;border:none;background:none;border-radius:100px;padding:10px 4px;font-weight:700;font-size:13px;color:var(--ink-soft);position:relative}
+.tabs button.on{background:var(--ink);color:#fff}
+.ing-list,.steps{list-style:none}
+.ing-list li{display:flex;gap:11px;align-items:center;font-size:14.5px;padding:11px 0;border-bottom:1px solid var(--line)}
+.ing-list li::before{content:'';width:14px;height:14px;border-radius:4px;border:1.5px solid var(--ca);flex:none}
+.steps{counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-left:38px;margin-bottom:18px;font-size:14.5px;line-height:1.6}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:50%;background:var(--ca);color:#fff;font-family:'Space Mono';font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.warn-card,.good-card,.ok-card{border-radius:12px;padding:13px 15px;margin-bottom:12px;font-size:13.5px}
+.warn-card{background:var(--miel-bg);border-left:4px solid var(--miel)}
+.good-card{background:var(--verde-bg);border-left:4px solid var(--verde)}
+.ok-card{background:var(--cielo-bg);border-left:4px solid var(--cielo)}
+.warn-title{font-weight:700}
+.warn-card p,.good-card p{margin-top:6px;line-height:1.55}
+.go-cond{margin-top:10px;border:1px solid var(--miel);background:var(--paper);border-radius:100px;padding:7px 13px;font-size:12px;font-weight:700}
+.tips{list-style:none;margin:6px 0 16px}
+.tips li{position:relative;padding:9px 0 9px 26px;border-bottom:1px solid var(--line);font-size:14px}
+.tips li::before{content:'💡';position:absolute;left:0;top:9px;font-size:13px}
+.sec-t{font-family:'Instrument Serif',serif;font-style:italic;font-size:21px;margin:18px 0 8px}
+.sec-t:first-child{margin-top:0}
+.fine{font-size:11px;color:var(--ink-soft);line-height:1.6;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+/* sheets */
+.sback{position:fixed;inset:0;z-index:80;background:rgba(59,44,53,.45);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.sback.open{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-height:88%;background:var(--paper);border-radius:26px 26px 0 0;padding:8px 20px calc(22px + var(--safe-b));overflow-y:auto;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.3,1)}
+.sback.open .sheet{transform:none}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 14px}
+.sheet h3{font-size:27px;line-height:1.1;margin-bottom:4px}
+.sheet .sub{font-size:13px;color:var(--ink-soft);margin-bottom:12px}
+.daygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.daybtn{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;text-align:left}
+.daybtn.mine{background:var(--ink);color:#fff;border-color:var(--ink)}
+.daybtn b{display:block;font-size:14px}.daybtn small{font-size:11px;opacity:.75;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plist{margin-top:10px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;text-align:left;padding:8px 0;border-top:1px solid var(--line)}
+.prow .dmini{width:46px;height:46px}.prow .dmini .thumb{height:46px}
+.prow h4{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:17px;line-height:1.15}
+.prow small{font-size:11px;color:var(--ink-soft)}
+.form{display:grid;gap:12px;margin-top:10px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* cook */
+.cook{background:var(--verde-bg)}.cook .topbar{background:transparent}
+.cookbody{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px 26px}
+.cookbody .n{font-size:12px;color:var(--ink-soft);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.cookbody p{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(26px,7.5vw,38px);line-height:1.2;margin-top:12px}
+.prog{height:6px;border-radius:3px;background:rgba(59,44,53,.12);margin:0 26px}
+.prog i{display:block;height:100%;border-radius:3px;background:var(--verde);transition:width .25s}
+.cookbar{display:flex;gap:10px;padding:18px 20px calc(18px + var(--safe-b))}
+.cookbar .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 18px);transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:100px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:all .28s;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<header class="topbar"><h1 class="serif brand-t" id="ttl">El Recetario</h1><button class="top-btn ghost" id="btnClear" hidden>Limpiar</button><button class="top-btn" id="btnAdd" aria-label="Crear receta">＋ Crear</button></header>
+<main id="main"><section class="screen active" id="s-recetas"></section><section class="screen" id="s-filtros"></section><section class="screen" id="s-favs"></section><section class="screen" id="s-plan"></section><section class="screen" id="s-shop"></section></main>
+<nav class="tabbar" aria-label="Navegación"><button data-go="recetas" class="on"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v6M12 3v8a3 3 0 0 1-3 3"/><path d="M17 21V3c-2 1-3.5 3.5-3.5 7 0 2 1 3 3.5 3"/></svg></span>Recetas</button><button data-go="filtros" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></span>Filtros<span class="tbadge" id="bFiltros" hidden></span></button><button data-go="favs" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg></span>Favoritos<span class="tbadge" id="bFavs" hidden></span></button><button data-go="plan" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>Plan</button><button data-go="shop" class=""><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span>Compras</button></nav>
+</div>
+<div class="layer" id="detail"></div><div class="layer cook" id="cook"></div>
+<div class="sback" id="sback"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ---------------- ICONS ---------------- */
+const ICONS = {
+  soup:`<svg viewBox="0 0 120 120"><path d="M20 70 a40 22 0 0 0 80 0 v10 a40 22 0 0 1 -80 0 z" fill="#B98A55"/><ellipse cx="60" cy="70" rx="40" ry="20" fill="#E8B876"/><circle cx="45" cy="66" r="4" fill="#C4432B" opacity="0.6"/><circle cx="65" cy="72" r="3" fill="#7C9473" opacity="0.7"/><path d="M40 40 q4 -10 -2 -18" stroke="#C9B79A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 36 q4 -10 -2 -18" stroke="#C9B79A" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  pie:`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#E8B876"/><path d="M60 20 v80 M20 60 h80 M32 32 l56 56 M88 32 l-56 56" stroke="#C98A3E" stroke-width="2.5" opacity="0.55"/><circle cx="45" cy="45" r="6" fill="#D97E92" opacity="0.7"/><circle cx="75" cy="70" r="5" fill="#D97E92" opacity="0.7"/></svg>`,
+  loaf:`<svg viewBox="0 0 120 120"><path d="M25 70 q0 -35 35 -35 q35 0 35 35 v10 q0 12 -12 12 h-46 q-12 0 -12 -12 z" fill="#D69A3D"/><path d="M40 68 q0 -18 20 -18 q20 0 20 18" fill="none" stroke="#B87F2C" stroke-width="2.5"/><path d="M55 68 q0 -18 20 -18 q20 0 20 18" fill="none" stroke="#B87F2C" stroke-width="2.5"/></svg>`,
+  lemonade:`<svg viewBox="0 0 120 120"><path d="M40 30 h40 l-4 40 h-32 z" fill="#E3C24A"/><circle cx="52" cy="46" r="3" fill="#fff" opacity="0.7"/><circle cx="66" cy="58" r="3" fill="#fff" opacity="0.7"/><rect x="57" y="14" width="4" height="26" rx="2" fill="#7C9473"/></svg>`,
+  hummus:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="72" rx="42" ry="24" fill="#8A76A6"/><ellipse cx="60" cy="68" rx="38" ry="20" fill="#E3D8B0"/><circle cx="60" cy="60" r="3" fill="#C98A3E"/><path d="M45 62 q15 -8 30 0" stroke="#C98A3E" stroke-width="2" fill="none"/></svg>`,
+  curry:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="75" rx="40" ry="22" fill="#B9782E"/><ellipse cx="60" cy="70" rx="36" ry="18" fill="#E3A857"/><circle cx="48" cy="66" r="5" fill="#7C9473"/><circle cx="70" cy="72" r="4" fill="#7C9473"/><circle cx="60" cy="60" r="4" fill="#7C9473"/></svg>`,
+  cookie:`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="38" fill="#D69A3D"/><circle cx="45" cy="48" r="4" fill="#7A4A24"/><circle cx="70" cy="45" r="3.5" fill="#7A4A24"/><circle cx="75" cy="65" r="4" fill="#7A4A24"/><circle cx="50" cy="72" r="3" fill="#7A4A24"/></svg>`,
+  salad:`<svg viewBox="0 0 120 120"><path d="M22 66 a38 20 0 0 0 76 0 z" fill="#7C9473"/><circle cx="45" cy="60" r="6" fill="#E3A857"/><circle cx="65" cy="58" r="5" fill="#D97E92"/><circle cx="55" cy="66" r="5" fill="#fff"/></svg>`,
+  pancake:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="80" rx="32" ry="9" fill="#C98A3E"/><ellipse cx="60" cy="68" rx="32" ry="9" fill="#D69A3D"/><ellipse cx="60" cy="56" rx="32" ry="9" fill="#E3B15E"/><rect x="53" y="30" width="14" height="10" rx="3" fill="#E3D8B0"/></svg>`,
+  icedtea:`<svg viewBox="0 0 120 120"><path d="M42 28 h36 l-5 56 a5 5 0 0 1 -5 4.5 h-16 a5 5 0 0 1 -5 -4.5 z" fill="#C4432B" opacity="0.85"/><rect x="42" y="28" width="36" height="14" fill="#E7EEDF"/><circle cx="52" cy="50" r="4" fill="#fff" opacity="0.5"/></svg>`,
+  toast:`<svg viewBox="0 0 120 120"><path d="M30 50 q0 -22 30 -22 q30 0 30 22 v34 h-60 z" fill="#D69A3D"/><ellipse cx="60" cy="60" rx="20" ry="10" fill="#7C9473"/><circle cx="60" cy="58" r="8" fill="#E3A857"/></svg>`,
+  cake:`<svg viewBox="0 0 120 120"><path d="M35 40 h50 l-6 46 h-38 z" fill="#7A4A34"/><path d="M35 40 h50 l-2 10 h-46 z" fill="#5C3524"/><path d="M40 30 q10 -12 20 0 q10 -12 20 0" stroke="#5C3524" stroke-width="3" fill="none"/></svg>`,
+  empanada:`<svg viewBox="0 0 120 120"><path d="M20 65 Q60 20 100 65 Q90 90 60 95 Q30 90 20 65 Z" fill="#D69A3D"/><path d="M25 63 Q60 30 95 63" fill="none" stroke="#B87F2C" stroke-width="3"/><path d="M35 60 q3 4 6 0 M50 60 q3 4 6 0 M65 60 q3 4 6 0 M80 60 q3 4 6 0" stroke="#B87F2C" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  milanesa:`<svg viewBox="0 0 120 120"><ellipse cx="55" cy="65" rx="38" ry="26" fill="#D69A3D"/><circle cx="40" cy="55" r="2" fill="#B87F2C"/><circle cx="55" cy="50" r="2" fill="#B87F2C"/><circle cx="70" cy="58" r="2" fill="#B87F2C"/><circle cx="48" cy="70" r="2" fill="#B87F2C"/><circle cx="65" cy="75" r="2" fill="#B87F2C"/><circle cx="90" cy="75" r="12" fill="#E3C24A"/></svg>`,
+  alfajor:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="45" rx="34" ry="10" fill="#D69A3D"/><rect x="26" y="45" width="68" height="10" fill="#B9782E"/><ellipse cx="60" cy="65" rx="34" ry="10" fill="#D69A3D"/></svg>`,
+  taco:`<svg viewBox="0 0 120 120"><path d="M20 55 Q60 30 100 55 Q100 85 60 90 Q20 85 20 55 Z" fill="#E3C24A"/><path d="M28 58 Q60 75 92 58" fill="none" stroke="#7C9473" stroke-width="6" stroke-linecap="round"/><circle cx="45" cy="62" r="3" fill="#C4432B"/><circle cx="60" cy="66" r="3" fill="#C4432B"/><circle cx="75" cy="62" r="3" fill="#C4432B"/></svg>`,
+  guacamole:`<svg viewBox="0 0 120 120"><ellipse cx="55" cy="72" rx="36" ry="20" fill="#7C9473"/><ellipse cx="55" cy="66" rx="30" ry="15" fill="#9BB588"/><circle cx="55" cy="66" r="7" fill="#8A5A34"/><path d="M85 50 l20 -15 l3 8 z" fill="#E3C24A"/></svg>`,
+  tresleches:`<svg viewBox="0 0 120 120"><rect x="30" y="55" width="60" height="35" fill="#E3D8B0"/><rect x="30" y="45" width="60" height="14" fill="#fff"/><path d="M35 59 q0 10 0 15 M55 59 q0 12 0 18 M75 59 q0 8 0 14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+  arepa:`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="38" fill="#E3B15E"/><circle cx="60" cy="60" r="38" fill="none" stroke="#C98A3E" stroke-width="3"/><rect x="24" y="57" width="72" height="6" fill="#F6E7C9"/></svg>`,
+  bandeja:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="65" rx="40" ry="24" fill="#E3D8B0"/><ellipse cx="42" cy="62" rx="12" ry="8" fill="#5C3524"/><ellipse cx="65" cy="58" rx="10" ry="7" fill="#D69A3D"/><ellipse cx="80" cy="68" rx="9" ry="6" fill="#C4432B" opacity="0.8"/><circle cx="55" cy="72" r="6" fill="#E3C24A"/></svg>`,
+  bunuelo:`<svg viewBox="0 0 120 120"><circle cx="60" cy="65" r="30" fill="#D69A3D"/><circle cx="50" cy="52" r="2" fill="#fff"/><circle cx="65" cy="48" r="2" fill="#fff"/><circle cx="72" cy="60" r="2" fill="#fff"/><circle cx="55" cy="70" r="2" fill="#fff"/></svg>`,
+  ceviche:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="72" rx="40" ry="22" fill="#5C8FA8"/><ellipse cx="60" cy="66" rx="34" ry="16" fill="#DFEAEE"/><circle cx="48" cy="64" r="5" fill="#fff"/><circle cx="66" cy="68" r="5" fill="#fff"/><circle cx="80" cy="55" r="8" fill="#E3C24A"/><path d="M80 47 v16 M72 55 h16" stroke="#C98A3E" stroke-width="1.5"/></svg>`,
+  lomosaltado:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="70" rx="40" ry="22" fill="#E3D8B0"/><rect x="35" y="55" width="18" height="6" rx="3" fill="#7A4A34" transform="rotate(-10 44 58)"/><rect x="55" y="60" width="18" height="6" rx="3" fill="#7A4A34" transform="rotate(8 64 63)"/><rect x="70" y="52" width="14" height="6" rx="3" fill="#E3C24A" transform="rotate(-5 77 55)"/><circle cx="45" cy="72" r="4" fill="#C4432B"/></svg>`,
+  suspiro:`<svg viewBox="0 0 120 120"><path d="M42 40 h36 l-4 46 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 z" fill="#E3D8B0"/><rect x="42" y="60" width="36" height="26" fill="#D69A3D" opacity="0.6"/><path d="M48 40 q12 -14 24 0" fill="#fff"/></svg>`,
+  tortillapatata:`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="40" fill="#E3C24A"/><circle cx="48" cy="55" r="6" fill="#F6E7C9"/><circle cx="68" cy="50" r="6" fill="#F6E7C9"/><circle cx="60" cy="72" r="6" fill="#F6E7C9"/></svg>`,
+  paella:`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#B9782E"/><circle cx="60" cy="60" r="38" fill="#E3B15E"/><rect x="45" y="45" width="18" height="5" rx="2" fill="#C4432B" transform="rotate(20 54 47)"/><ellipse cx="75" cy="65" rx="6" ry="4" fill="#3B2C35"/><ellipse cx="45" cy="70" rx="6" ry="4" fill="#3B2C35"/></svg>`,
+  churros:`<svg viewBox="0 0 120 120"><rect x="35" y="30" width="10" height="55" rx="4" fill="#E3B15E" transform="rotate(-8 40 55)"/><rect x="60" y="28" width="10" height="55" rx="4" fill="#E3B15E" transform="rotate(6 65 55)"/><path d="M30 85 h50 l-4 15 a4 4 0 0 1 -4 3 h-38 a4 4 0 0 1 -4 -3 z" fill="#5C3524"/></svg>`,
+  pabellon:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="65" rx="40" ry="22" fill="#F6E7C9"/><ellipse cx="45" cy="70" rx="10" ry="7" fill="#3B2C35"/><ellipse cx="65" cy="60" rx="12" ry="8" fill="#7A4A34"/><ellipse cx="80" cy="70" rx="8" ry="6" fill="#E3C24A"/></svg>`,
+  cachapa:`<svg viewBox="0 0 120 120"><path d="M25 55 Q60 30 95 55 Q95 75 60 82 Q25 75 25 55 Z" fill="#E3C24A"/><rect x="45" y="60" width="30" height="8" rx="4" fill="#F6E7C9"/></svg>`,
+  tequeno:`<svg viewBox="0 0 120 120"><rect x="30" y="50" width="60" height="16" rx="8" fill="#D69A3D"/><rect x="86" y="52" width="10" height="12" rx="2" fill="#F6E7C9"/></svg>`,
+  pastelchoclo:`<svg viewBox="0 0 120 120"><path d="M30 55 h60 v25 a30 8 0 0 1 -60 0 z" fill="#B9782E"/><ellipse cx="60" cy="55" rx="30" ry="8" fill="#E3B15E"/><circle cx="48" cy="55" r="2" fill="#E3C24A"/><circle cx="60" cy="53" r="2" fill="#E3C24A"/><circle cx="72" cy="55" r="2" fill="#E3C24A"/></svg>`,
+  motehuesillo:`<svg viewBox="0 0 120 120"><path d="M45 25 h30 l-5 60 a3 3 0 0 1 -3 3 h-14 a3 3 0 0 1 -3 -3 z" fill="#E3B15E" opacity="0.85"/><circle cx="60" cy="55" r="10" fill="#D69A3D"/><circle cx="50" cy="70" r="2" fill="#F6E7C9"/><circle cx="65" cy="75" r="2" fill="#F6E7C9"/></svg>`
+};
+
+/* ---------------- CATEGORÍAS Y PAÍSES ---------------- */
+const CATS = {
+  "Comidas principales":{color:"var(--verde)", bg:"var(--verde-bg)"},
+  "Postres":{color:"var(--rosa)", bg:"var(--rosa-bg)"},
+  "Panadería":{color:"var(--miel)", bg:"var(--miel-bg)"},
+  "Bebidas":{color:"var(--cielo)", bg:"var(--cielo-bg)"},
+  "Aperitivos":{color:"var(--lavanda)", bg:"var(--lavanda-bg)"}
+};
+
+const COUNTRY_FLAG = {
+  "Ecuador":"🇪🇨", "Argentina":"🇦🇷", "México":"🇲🇽", "Colombia":"🇨🇴", "Perú":"🇵🇪",
+  "Chile":"🇨🇱", "Venezuela":"🇻🇪", "Brasil":"🇧🇷", "España":"🇪🇸", "Italia":"🇮🇹", "India":"🇮🇳",
+  "Líbano":"🇱🇧", "Grecia":"🇬🇷", "Internacional":"🌍"
+};
+
+/* ---------------- DATOS ---------------- */
+const DATA = [
+  { title:"Sopa de lentejas con comino", cat:"Comidas principales", country:"Internacional", icon:"soup", time:"35 min", servings:"4", difficulty:"Fácil",
+    desc:"Una sopa espesa y reconfortante, lista en una sola olla.",
+    ingredients:["2 tazas de lentejas","1 cebolla picada","2 dientes de ajo picados","1 zanahoria en cubos","1 cdta de comino","6 tazas de caldo de verduras","2 cdas de aceite de oliva","Sal y pimienta a gusto"],
+    steps:["Enjuaga las lentejas y descarta las que floten.","Sofríe la cebolla 4-5 minutos hasta que esté transparente.","Agrega el ajo y cocina 1 minuto más.","Incorpora la zanahoria y el comino, cocina 2 minutos.","Añade las lentejas y cubre con el caldo. Lleva a hervor.","Baja el fuego y cocina 25-30 minutos hasta que estén tiernas.","Ajusta sal y pimienta antes de servir."] },
+  { title:"Tarta de manzana rústica", cat:"Postres", country:"Internacional", icon:"pie", time:"55 min", servings:"8", difficulty:"Media",
+    desc:"Masa quebrada, manzanas caramelizadas y canela, sin molde especial.",
+    ingredients:["1 disco de masa quebrada","4 manzanas en láminas finas","3 cdas de azúcar + 1 extra","1 cdta de canela","1 cda de mantequilla fría","1 huevo batido","Jugo de 1/2 limón"],
+    steps:["Precalienta el horno a 190°C.","Estira la masa sobre papel manteca.","Rocía las manzanas con limón para que no se oxiden.","Acomódalas en espiral dejando un borde libre.","Espolvorea azúcar y canela, agrega trocitos de mantequilla.","Dobla el borde hacia adentro en pliegues.","Pincela con huevo y hornea 35-40 minutos.","Deja enfriar 10 minutos antes de cortar."] },
+  { title:"Pan de banana húmedo", cat:"Panadería", country:"Internacional", icon:"loaf", time:"70 min", servings:"10", difficulty:"Fácil",
+    desc:"La forma perfecta de aprovechar bananas muy maduras.",
+    ingredients:["3 bananas maduras","2 huevos","1/3 taza de aceite","1 taza de azúcar","1 3/4 taza de harina","1 cdta de bicarbonato","Pizca de sal"],
+    steps:["Precalienta el horno a 175°C.","Pisa las bananas hasta formar un puré.","Mezcla con huevos, aceite y azúcar.","Tamiza los secos e incorpóralos con movimientos suaves.","Vierte en un molde enmantecado.","Hornea 50-55 minutos hasta que el palillo salga limpio.","Enfría 10 minutos en el molde antes de desmoldar."] },
+  { title:"Limonada de jengibre", cat:"Bebidas", country:"Internacional", icon:"lemonade", time:"10 min", servings:"4", difficulty:"Fácil",
+    desc:"Refrescante, con un toque picante que despierta.",
+    ingredients:["6 limones exprimidos","1 trozo de jengibre rallado","4 cdas de miel o azúcar","4 tazas de agua fría","Hielo","Menta fresca"],
+    steps:["Exprime y cuela el jugo de limón.","Mezcla con el jengibre rallado.","Endulza y disuelve bien.","Completa con agua fría a gusto.","Deja reposar 5 minutos en la heladera.","Sirve con hielo y menta."] },
+  { title:"Hummus casero", cat:"Aperitivos", country:"Medio Oriente", icon:"hummus", time:"15 min", servings:"6", difficulty:"Fácil",
+    desc:"Cremoso, con tahini y un chorrito generoso de aceite de oliva.",
+    ingredients:["2 tazas de garbanzos cocidos","2 cdas de tahini","1 diente de ajo","Jugo de 1 limón","3-4 cdas de aceite de oliva","Agua fría","Comino y pimentón"],
+    steps:["Procesa el ajo con el limón 2 minutos.","Agrega el tahini y procesa 1 minuto.","Incorpora los garbanzos y el comino.","Con el motor en marcha, añade el aceite en hilo.","Ajusta la textura con agua fría.","Sirve con un remolino de aceite y pimentón."] },
+  { title:"Curry de garbanzos y espinaca", cat:"Comidas principales", country:"India", icon:"curry", time:"30 min", servings:"4", difficulty:"Fácil",
+    desc:"Un curry rápido entre semana, con leche de coco y especias suaves.",
+    ingredients:["2 tazas de garbanzos cocidos","1 taza de leche de coco","3 tazas de espinaca","1 cdta de curry en polvo","1/2 cdta de cúrcuma","1 cebolla","1 tomate","2 dientes de ajo"],
+    steps:["Sofríe la cebolla 4-5 minutos.","Agrega el ajo y cocina 1 minuto.","Incorpora el tomate, el curry y la cúrcuma; cocina 3-4 minutos.","Añade los garbanzos y mezcla bien.","Vierte la leche de coco y cocina 10 minutos.","Agrega la espinaca al final, 2-3 minutos.","Ajusta sal y sirve caliente."] },
+  { title:"Galletas de avena y pasas", cat:"Panadería", country:"Internacional", icon:"cookie", time:"25 min", servings:"18", difficulty:"Fácil",
+    desc:"Crujientes por fuera, tiernas por dentro, listas en una sola bandeja.",
+    ingredients:["2 tazas de avena","1 taza de harina","1/2 taza de azúcar mascabo","100g de mantequilla","1 huevo","1/2 cdta de bicarbonato","1/2 taza de pasas"],
+    steps:["Precalienta el horno a 180°C.","Bate la mantequilla con el azúcar hasta cremar.","Agrega el huevo y mezcla.","Incorpora avena, harina y bicarbonato tamizados.","Suma las pasas.","Forma bolitas y aplánalas en la bandeja.","Hornea 11-13 minutos."] },
+  { title:"Ensalada tibia de garbanzos", cat:"Comidas principales", country:"Mediterráneo", icon:"salad", time:"20 min", servings:"3", difficulty:"Fácil",
+    desc:"Ligera pero saciante, ideal para llevar al trabajo.",
+    ingredients:["2 tazas de garbanzos cocidos","1 pepino en cubos","Tomates cherry","100g de queso feta","Aceite de oliva y limón","Orégano"],
+    steps:["Saltea los garbanzos en aceite 4-5 minutos.","Deja entibiar.","Combina con pepino y tomates.","Agrega el queso feta.","Aliña con aceite, limón y orégano."] },
+  { title:"Panqueques de avena y banana", cat:"Panadería", country:"Internacional", icon:"pancake", time:"20 min", servings:"2", difficulty:"Fácil",
+    desc:"Sin harina, dulces de forma natural gracias a la banana.",
+    ingredients:["1 banana","2 huevos","1/2 taza de avena molida","1 cdta de polvo de hornear","Canela"],
+    steps:["Licúa todos los ingredientes.","Deja reposar 5 minutos.","Cocina en sartén con un poco de aceite.","Da vuelta cuando aparezcan burbujas."] },
+  { title:"Té helado de frutos rojos", cat:"Bebidas", country:"Internacional", icon:"icedtea", time:"15 min", servings:"6", difficulty:"Fácil",
+    desc:"Infusión frutal servida bien fría, perfecta para el calor.",
+    ingredients:["4 saquitos de té negro","1 taza de frutos rojos","3 cdas de azúcar","Agua caliente","Hielo"],
+    steps:["Infusiona el té 5 minutos.","Licúa los frutos rojos con agua.","Endulza el té tibio.","Combina ambos.","Enfría y sirve con hielo."] },
+  { title:"Tostadas con palta y huevo pochado", cat:"Aperitivos", country:"Internacional", icon:"toast", time:"15 min", servings:"2", difficulty:"Media",
+    desc:"El clásico de brunch, con un huevo perfectamente pochado.",
+    ingredients:["2 rebanadas de pan","1 palta madura","2 huevos","Vinagre","Sal, pimienta y chile en hojuelas"],
+    steps:["Hierve agua con un chorro de vinagre a fuego suave.","Forma un remolino y desliza el huevo.","Cocina 3 minutos y retira.","Tuesta el pan.","Unta la palta pisada.","Corona con el huevo y condimenta."] },
+  { title:"Budín de chocolate y almendras", cat:"Postres", country:"Internacional", icon:"cake", time:"50 min", servings:"8", difficulty:"Media",
+    desc:"Denso y húmedo, con un centro casi de brownie.",
+    ingredients:["200g de chocolate semiamargo","150g de mantequilla","3 huevos","3/4 taza de azúcar","1/2 taza de almendras molidas","1/4 taza de harina"],
+    steps:["Derrite el chocolate con la mantequilla a baño maría.","Bate los huevos con el azúcar hasta espumar.","Une ambas mezclas con movimientos envolventes.","Incorpora almendras y harina.","Hornea a 170°C por 28-32 minutos.","Enfría por completo antes de desmoldar."] },
+  { title:"Empanadas de carne", cat:"Comidas principales", country:"Argentina", icon:"empanada", time:"60 min", servings:"12", difficulty:"Media",
+    desc:"Repulgue prolijo, relleno jugoso de carne cortada a cuchillo.",
+    ingredients:["12 tapas para empanadas","500g de carne picada gruesa","2 cebollas picadas","1 pimiento picado","2 cdtas de pimentón dulce","1 cdta de comino","Aceitunas verdes","1 huevo para pincelar"],
+    steps:["Sofríe la cebolla y el pimiento hasta que estén blandos.","Agrega la carne y cocina hasta que pierda el color rojo.","Condimenta con pimentón y comino.","Deja enfriar el relleno por completo antes de armar.","Rellena cada tapa, agrega una aceituna y cierra con repulgue.","Pincela con huevo batido.","Hornea a 200°C por 20-25 minutos hasta dorar."] },
+  { title:"Milanesa a la napolitana", cat:"Comidas principales", country:"Argentina", icon:"milanesa", time:"40 min", servings:"4", difficulty:"Media",
+    desc:"Carne empanada, cubierta con salsa, jamón y queso gratinado.",
+    ingredients:["4 filetes finos de carne","2 huevos batidos","Pan rallado","4 fetas de jamón","4 fetas de queso","1 taza de salsa de tomate","Aceite para freír"],
+    steps:["Pasa cada filete por huevo y luego por pan rallado, presionando bien.","Fríe en aceite caliente 2-3 minutos de cada lado hasta dorar.","Escurre sobre papel absorbente.","Coloca las milanesas en una fuente para horno.","Cubre cada una con salsa de tomate, jamón y queso.","Gratina en el horno hasta que el queso funda."] },
+  { title:"Alfajores de maicena", cat:"Postres", country:"Argentina", icon:"alfajor", time:"45 min", servings:"14", difficulty:"Media",
+    desc:"Galletitas suaves rellenas de dulce de leche y bañadas en coco.",
+    ingredients:["150g de maicena","50g de harina","100g de mantequilla","3 yemas","100g de azúcar","1 cdta de polvo de hornear","Dulce de leche","Coco rallado"],
+    steps:["Bate la mantequilla con el azúcar hasta cremar.","Agrega las yemas de a una.","Incorpora los secos tamizados hasta formar una masa tierna.","Estira y corta círculos de unos 4 cm.","Hornea a 170°C por 8-10 minutos, sin dorar.","Une de a pares con dulce de leche.","Pasa el borde por coco rallado."] },
+  { title:"Tacos al pastor", cat:"Comidas principales", country:"México", icon:"taco", time:"45 min", servings:"4", difficulty:"Media",
+    desc:"Cerdo marinado con achiote y piña, servido en tortillas chicas.",
+    ingredients:["500g de cerdo en filetes finos","2 cdas de pasta de achiote","Jugo de 2 naranjas","1 piña en cubos pequeños","Tortillas de maíz chicas","Cebolla y cilantro picados"],
+    steps:["Mezcla el achiote con el jugo de naranja hasta formar una marinada.","Cubre la carne con la marinada y deja reposar al menos 1 hora.","Cocina la carne en una plancha caliente hasta dorar bien.","Corta la carne en trozos pequeños.","Calienta las tortillas.","Sirve la carne sobre las tortillas con piña, cebolla y cilantro."] },
+  { title:"Guacamole fresco", cat:"Aperitivos", country:"México", icon:"guacamole", time:"10 min", servings:"4", difficulty:"Fácil",
+    desc:"Palta machacada con lima, cilantro y un toque de picante.",
+    ingredients:["3 paltas maduras","1/2 cebolla picada fina","1 tomate sin semillas, picado","Jugo de 1 lima","Cilantro fresco picado","1 chile picado (opcional)"],
+    steps:["Corta las paltas y retira el carozo.","Machaca la pulpa con un tenedor dejando algo de textura.","Agrega la cebolla, el tomate y el cilantro.","Suma el jugo de lima y mezcla.","Ajusta sal y picante a gusto.","Sirve enseguida para que no se oxide."] },
+  { title:"Pastel tres leches", cat:"Postres", country:"México", icon:"tresleches", time:"60 min", servings:"10", difficulty:"Media",
+    desc:"Bizcocho esponjoso empapado en tres tipos de leche.",
+    ingredients:["5 huevos","1 taza de azúcar","1 taza de harina","1 cdta de polvo de hornear","1 lata de leche condensada","1 lata de leche evaporada","1/2 taza de crema de leche"],
+    steps:["Precalienta el horno a 175°C.","Bate los huevos con el azúcar hasta triplicar el volumen.","Incorpora la harina y el polvo de hornear con movimientos suaves.","Vierte en un molde y hornea 25-30 minutos.","Perfora el bizcocho ya frío con un tenedor.","Mezcla las tres leches y vierte lentamente sobre el bizcocho.","Refrigera al menos 2 horas antes de servir."] },
+  { title:"Arepas de queso", cat:"Panadería", country:"Colombia", icon:"arepa", time:"30 min", servings:"6", difficulty:"Fácil",
+    desc:"Doradas por fuera, con el queso derretido asomando por dentro.",
+    ingredients:["2 tazas de harina de maíz precocida","2 tazas de agua tibia","1 cdta de sal","1 taza de queso rallado","Aceite o mantequilla"],
+    steps:["Mezcla la harina con la sal.","Agrega el agua tibia de a poco, amasando hasta formar una masa lisa.","Deja reposar 5 minutos.","Incorpora el queso rallado a la masa.","Forma discos de 1 cm de espesor.","Cocina en sartén o plancha caliente 5-6 minutos por lado, hasta dorar."] },
+  { title:"Bandeja paisa", cat:"Comidas principales", country:"Colombia", icon:"bandeja", time:"90 min", servings:"4", difficulty:"Media",
+    desc:"El plato completo: frijoles, arroz, carne, chicharrón, plátano y huevo.",
+    ingredients:["2 tazas de frijoles rojos cocidos","2 tazas de arroz blanco cocido","4 trozos de carne molida o desmechada","4 huevos fritos","2 plátanos maduros en rodajas","Aguacate para servir"],
+    steps:["Cocina el arroz blanco por separado.","Calienta los frijoles ya cocidos con un sofrito de cebolla y tomate.","Fríe la carne hasta dorar bien.","Fríe las rodajas de plátano maduro hasta caramelizar.","Fríe los huevos con la yema blanda.","Sirve todo en un mismo plato, con aguacate al costado."] },
+  { title:"Buñuelos colombianos", cat:"Panadería", country:"Colombia", icon:"bunuelo", time:"40 min", servings:"14", difficulty:"Media",
+    desc:"Bolitas fritas de queso, crocantes por fuera y esponjosas por dentro.",
+    ingredients:["2 tazas de queso costeño rallado","1/2 taza de almidón de yuca","1/2 taza de harina de maíz","1 huevo","1 cdta de azúcar","Aceite para freír"],
+    steps:["Mezcla el queso rallado con el almidón, la harina de maíz y el azúcar.","Agrega el huevo y amasa hasta integrar.","Si la masa está muy seca, suma un chorrito de leche.","Forma bolitas del tamaño de una nuez.","Fríe en aceite a fuego medio, moviendo la sartén para que doren parejo.","Escurre sobre papel absorbente antes de servir."] },
+  { title:"Ceviche clásico", cat:"Comidas principales", country:"Perú", icon:"ceviche", time:"25 min", servings:"3", difficulty:"Media",
+    desc:"Pescado fresco cocido en el jugo ácido de la lima, con cebolla y ají.",
+    ingredients:["500g de filete de pescado blanco fresco","Jugo de 10 limas","1 cebolla morada en pluma fina","1 ají amarillo picado","Cilantro picado","Sal"],
+    steps:["Corta el pescado en cubos parejos.","Sazona con sal y deja reposar 2 minutos.","Cubre con el jugo de lima recién exprimido.","Agrega el ají picado y deja marinar 5-8 minutos, hasta que el pescado se vea opaco.","Incorpora la cebolla morada y el cilantro justo antes de servir.","Sirve bien frío, con el jugo de la marinada."] },
+  { title:"Lomo saltado", cat:"Comidas principales", country:"Perú", icon:"lomosaltado", time:"25 min", servings:"3", difficulty:"Media",
+    desc:"Tiras de carne salteadas al wok con papas fritas y tomate.",
+    ingredients:["500g de lomo en tiras","2 tomates en gajos","1 cebolla morada en pluma","Papas fritas en bastón","Salsa de soja","Vinagre","Cilantro"],
+    steps:["Calienta una sartén o wok bien caliente con aceite.","Sella las tiras de carne a fuego fuerte, en tandas para que no se cocinen al vapor.","Agrega la cebolla y saltea 1-2 minutos.","Suma el tomate y saltea otro minuto.","Rocía con salsa de soja y un chorrito de vinagre.","Incorpora las papas fritas al final, mezclando apenas.","Sirve enseguida con cilantro fresco."] },
+  { title:"Suspiro a la limeña", cat:"Postres", country:"Perú", icon:"suspiro", time:"40 min", servings:"6", difficulty:"Media",
+    desc:"Manjar blanco cubierto con un merengue perfumado a oporto.",
+    ingredients:["1 lata de leche condensada","1 lata de leche evaporada","3 huevos (yemas y claras separadas)","1 cdta de vainilla","1/2 taza de azúcar","2 cdas de oporto o vino dulce"],
+    steps:["Cocina las leches a fuego bajo, revolviendo, hasta que espese.","Agrega las yemas de a una, sin dejar de revolver, y cocina 5 minutos más.","Retira del fuego y añade la vainilla.","Vierte en copas individuales y deja enfriar.","Bate las claras a punto de nieve con el azúcar hasta formar un merengue firme.","Perfuma el merengue con el oporto.","Cubre cada copa con el merengue antes de servir."] },
+  { title:"Tortilla de patatas", cat:"Aperitivos", country:"España", icon:"tortillapatata", time:"40 min", servings:"6", difficulty:"Media",
+    desc:"Papas y cebolla confitadas en aceite, cuajadas con huevo.",
+    ingredients:["5 papas medianas","1 cebolla","6 huevos","Aceite de oliva","Sal"],
+    steps:["Pela y corta las papas en láminas finas.","Cocina las papas y la cebolla en abundante aceite a fuego bajo, sin que se doren, hasta que estén tiernas.","Escurre bien el aceite.","Bate los huevos y mezcla con las papas y la cebolla.","Vierte en una sartén caliente con un poco de aceite.","Cocina a fuego medio-bajo unos minutos, luego da vuelta con ayuda de un plato para cocinar el otro lado."] },
+  { title:"Paella de mariscos", cat:"Comidas principales", country:"España", icon:"paella", time:"50 min", servings:"5", difficulty:"Media",
+    desc:"Arroz de grano corto con azafrán, mariscos y pimientos.",
+    ingredients:["2 tazas de arroz de grano corto","500g de mariscos variados","1 pimiento rojo en tiras","2 tomates rallados","Hebras de azafrán","Caldo de pescado caliente"],
+    steps:["Sofríe el pimiento en la paellera hasta ablandar.","Agrega el tomate rallado y cocina hasta que reduzca.","Incorpora el arroz y mezcla con el sofrito 1-2 minutos.","Disuelve el azafrán en un poco de caldo caliente y agrégalo junto con el resto del caldo.","Cocina a fuego medio sin revolver, 15-18 minutos.","Distribuye los mariscos sobre el arroz en los últimos 5-6 minutos de cocción.","Deja reposar 5 minutos antes de servir."] },
+  { title:"Churros con chocolate", cat:"Postres", country:"España", icon:"churros", time:"35 min", servings:"6", difficulty:"Media",
+    desc:"Masa frita crocante, para mojar en chocolate caliente y espeso.",
+    ingredients:["1 taza de agua","2 cdas de aceite","1 taza de harina","1 pizca de sal","Aceite abundante para freír","Azúcar para espolvorear","200g de chocolate para la salsa","1 taza de leche"],
+    steps:["Hierve el agua con el aceite y la sal.","Retira del fuego e incorpora la harina de golpe, revolviendo enérgicamente hasta formar una masa lisa.","Deja entibiar y coloca la masa en una manga con boquilla estrellada.","Forma tiras de masa directo sobre aceite caliente.","Fríe hasta que estén doradas y crujientes por fuera.","Escurre y pasa por azúcar.","Calienta la leche con el chocolate picado hasta lograr una salsa espesa para acompañar."] },
+  { title:"Pabellón criollo", cat:"Comidas principales", country:"Venezuela", icon:"pabellon", time:"80 min", servings:"4", difficulty:"Media",
+    desc:"Carne mechada, arroz blanco, caraotas negras y plátano frito.",
+    ingredients:["500g de falda de res","2 tazas de caraotas negras cocidas","2 tazas de arroz blanco cocido","2 plátanos maduros","Cebolla, ajo y pimiento para el sofrito"],
+    steps:["Cocina la falda hasta que esté muy tierna y deja enfriar.","Desmecha la carne con dos tenedores.","Prepara un sofrito de cebolla, ajo y pimiento y saltea la carne desmechada en él.","Calienta las caraotas negras con un toque del mismo sofrito.","Fríe las rodajas de plátano maduro hasta dorar.","Sirve la carne, el arroz, las caraotas y el plátano juntos en el plato."] },
+  { title:"Cachapas con queso", cat:"Panadería", country:"Venezuela", icon:"cachapa", time:"25 min", servings:"4", difficulty:"Fácil",
+    desc:"Tortitas dulces de choclo tierno, dobladas con queso fresco.",
+    ingredients:["4 tazas de granos de choclo tierno","2 cdas de azúcar","1 pizca de sal","2 cdas de harina de maíz (si hace falta espesar)","Queso fresco o de mano en láminas","Mantequilla"],
+    steps:["Licúa los granos de choclo hasta obtener una mezcla espesa, sin agregar agua.","Agrega el azúcar y la sal.","Si la mezcla queda muy líquida, suma la harina de maíz.","Calienta una plancha o sartén con un poco de mantequilla.","Vierte porciones de la mezcla formando discos.","Cocina 3-4 minutos por lado, hasta dorar.","Rellena con el queso mientras aún están calientes, dóblalas por la mitad."] },
+  { title:"Tequeños", cat:"Aperitivos", country:"Venezuela", icon:"tequeno", time:"30 min", servings:"16", difficulty:"Fácil",
+    desc:"Bastones de queso envueltos en masa y fritos hasta dorar.",
+    ingredients:["16 tiras de masa para tequeños (o masa de empanada cortada en tiras)","16 bastones de queso blanco semiduro","Aceite para freír"],
+    steps:["Envuelve cada bastón de queso con una tira de masa, en espiral, cubriendo bien las puntas.","Presiona los extremos para sellar y que el queso no se escape al freír.","Calienta abundante aceite a fuego medio.","Fríe los tequeños en tandas, girándolos, hasta que doren parejo.","Escurre sobre papel absorbente antes de servir calientes."] },
+  { title:"Empanadas de pino", cat:"Comidas principales", country:"Chile", icon:"empanada", time:"70 min", servings:"10", difficulty:"Media",
+    desc:"Relleno de carne picada, cebolla, huevo duro, aceituna y pasas.",
+    ingredients:["10 discos de masa para empanadas","500g de carne picada","3 cebollas picadas finas","1 cdta de comino y ají de color","2 huevos duros en cuartos","Aceitunas negras","Pasas de uva"],
+    steps:["Cocina la cebolla picada muy lento, a fuego bajo, hasta que quede blanda y algo dorada (esto puede llevar 20-25 minutos).","Agrega la carne picada y cocina hasta que pierda el color rojo.","Condimenta con comino y ají de color.","Deja enfriar el relleno completamente.","Rellena cada disco con el pino, un trozo de huevo duro, una aceituna y unas pasas.","Cierra con repulgue y pincela con huevo batido.","Hornea a 200°C por 20-25 minutos hasta dorar."] },
+  { title:"Pastel de choclo", cat:"Comidas principales", country:"Chile", icon:"pastelchoclo", time:"75 min", servings:"6", difficulty:"Media",
+    desc:"Pino de carne cubierto con una capa dorada de choclo molido.",
+    ingredients:["4 tazas de granos de choclo molidos","500g de carne picada o en trozos","2 cebollas picadas","2 huevos duros en rodajas","Aceitunas negras","Azúcar y albahaca para el choclo"],
+    steps:["Prepara un pino salteando la cebolla y luego la carne, igual que para las empanadas.","Distribuye el pino en el fondo de una fuente para horno.","Agrega el huevo duro y las aceitunas sobre el pino.","Cocina el choclo molido con un poco de albahaca y una pizca de azúcar hasta que espese.","Cubre el pino con la capa de choclo caliente.","Hornea a 200°C hasta que la superficie se dore.","Sirve bien caliente, directo de la fuente."] },
+  { title:"Mote con huesillo", cat:"Bebidas", country:"Chile", icon:"motehuesillo", time:"20 min (+remojo previo)", servings:"6", difficulty:"Fácil",
+    desc:"Bebida fría y dulce de duraznos deshidratados y trigo mote.",
+    ingredients:["1 taza de huesillos (duraznos deshidratados)","1 taza de mote de trigo cocido","1 taza de azúcar","1 rama de canela","6 tazas de agua"],
+    steps:["Remoja los huesillos en agua la noche anterior.","Cocina los huesillos con su agua de remojo, el azúcar y la canela por 15 minutos.","Deja enfriar el almíbar con los huesillos dentro.","Cocina el mote de trigo aparte hasta que esté tierno, si no lo compraste ya cocido.","Sirve el jugo bien frío en vasos altos, con un huesillo entero y una cucharada de mote."] },
+  { title:"Encebollado", cat:"Comidas principales", country:"Ecuador", icon:"soup", wiki:"Encebollado", time:"60 min", servings:"4", difficulty:"Media",
+    desc:"La sopa de pescado más querida de la costa, con yuca y cebolla curtida.",
+    ingredients:["1 kg de albacora o atún fresco","1 yuca grande en trozos","2 cebollas coloradas en pluma","2 tomates","Jugo de 3 limones","1 cdta de comino","3 dientes de ajo","Cilantro picado","Sal"],
+    steps:["Cocina el pescado entero en agua con ajo, comino y sal por 20 minutos; reserva el caldo.","Retira el pescado, desmenúzalo y déjalo aparte.","Cocina la yuca en el mismo caldo hasta que esté tierna.","Mezcla la cebolla en pluma con el jugo de limón, tomate picado, cilantro y sal; deja curtir 10 minutos.","Regresa el pescado al caldo caliente y ajusta el sabor.","Sirve en plato hondo con la yuca, la cebolla curtida encima y chifles al costado."] },
+  { title:"Bolón de verde", cat:"Comidas principales", country:"Ecuador", icon:"arepa", wiki:"Bolón de verde", time:"35 min", servings:"4", difficulty:"Fácil",
+    desc:"Bolas de plátano verde machacado rellenas de queso o chicharrón.",
+    ingredients:["4 plátanos verdes grandes","200 g de queso fresco rallado o chicharrón picado","2 cdas de mantequilla","Sal","Aceite para dorar"],
+    steps:["Pela los plátanos, córtalos en trozos y cocínalos en agua con sal hasta que estén blandos.","Escúrrelos y májalos calientes con la mantequilla hasta formar una masa lisa.","Mezcla el queso o el chicharrón con un poco de masa para el relleno.","Forma bolas con la masa, rellénalas y séllalas bien.","Dora en una sartén con poco aceite, 3 minutos por lado.","Sirve calientes, con huevo frito y café."] },
+  { title:"Locro de papa", cat:"Comidas principales", country:"Ecuador", icon:"soup", wiki:"Locro de papa", time:"45 min", servings:"4", difficulty:"Fácil",
+    desc:"Sopa cremosa de papa de la Sierra, con queso y aguacate.",
+    ingredients:["8 papas peladas en cubos","1 cebolla blanca picada","2 dientes de ajo","1 cdta de achiote","1 cdta de comino","1 taza de leche","150 g de queso fresco","1 aguacate","Sal y cilantro"],
+    steps:["Haz un refrito con cebolla, ajo, achiote y comino.","Agrega las papas y cubre con agua; cocina 25 minutos hasta que se deshagan.","Aplasta parte de las papas para espesar la sopa.","Añade la leche y el queso en cubos; cocina 5 minutos más.","Rectifica la sal.","Sirve con aguacate en rodajas y cilantro picado."] },
+  { title:"Hornado", cat:"Comidas principales", country:"Ecuador", icon:"bandeja", wiki:"Hornado", time:"4 h (+marinado)", servings:"8", difficulty:"Media",
+    desc:"Pierna de cerdo marinada y horneada lenta, con llapingachos y mote.",
+    ingredients:["2 kg de pierna de cerdo","6 dientes de ajo molidos","1 cdta de comino","1 cdta de achiote","1 taza de cerveza","Sal y pimienta","Mote y papas para acompañar"],
+    steps:["Mezcla ajo, comino, achiote, sal, pimienta y cerveza; unta bien el cerdo.","Deja marinar en la nevera toda la noche.","Hornea tapado a 180 °C unas 3 horas, bañando con su jugo cada 30 minutos.","Destapa los últimos 30 minutos para dorar la piel.","Deja reposar 15 minutos y corta en lonjas.","Sirve con mote, papas y encurtido de cebolla."] },
+  { title:"Fanesca", cat:"Comidas principales", country:"Ecuador", icon:"soup", wiki:"Fanesca", time:"2 h", servings:"8", difficulty:"Difícil",
+    desc:"La sopa de Semana Santa con doce granos y bacalao.",
+    ingredients:["300 g de bacalao seco remojado","1 taza de zambo y zapallo en cubos","1 taza de choclo","1 taza de habas","1 taza de fréjol","1 taza de arvejas","1/2 taza de lenteja","1/2 taza de maní molido","2 tazas de leche","Cebolla, ajo, comino y achiote","Huevos duros y plátano maduro frito para servir"],
+    steps:["Cocina por separado los granos hasta que estén tiernos.","Haz un refrito con cebolla, ajo, comino y achiote.","Cocina el zambo y el zapallo hasta deshacerlos y agrégalos al refrito.","Incorpora los granos, la leche y el maní; cocina a fuego bajo 20 minutos.","Añade el bacalao desmenuzado y cocina 10 minutos más.","Sirve con huevo duro, plátano maduro frito y ají."] },
+  { title:"Colada morada", cat:"Bebidas", country:"Ecuador", icon:"motehuesillo", wiki:"Colada morada", time:"50 min", servings:"8", difficulty:"Media",
+    desc:"Bebida espesa de maíz morado y frutas, típica del Día de Difuntos.",
+    ingredients:["1 taza de harina de maíz morado","8 tazas de agua","2 ramas de canela","4 clavos de olor","Pimienta dulce","Hierbaluisa","1 taza de mora y fresas","1 piña picada","Azúcar al gusto"],
+    steps:["Hierve el agua con canela, clavos, pimienta dulce y hierbaluisa 15 minutos y cuela.","Disuelve la harina de maíz morado en agua fría y viértela al líquido, removiendo.","Cocina a fuego bajo 15 minutos hasta que espese.","Agrega las frutas licuadas y la piña picada.","Endulza al gusto y cocina 10 minutos más.","Sirve tibia, con guaguas de pan."] },
+  { title:"Asado argentino", cat:"Comidas principales", country:"Argentina", icon:"bandeja", wiki:"Asado", time:"3 h", servings:"6", difficulty:"Media",
+    desc:"Carne a la parrilla a fuego lento, con chorizo y chimichurri.",
+    ingredients:["1,5 kg de costillar","4 chorizos","2 morcillas","Sal gruesa","Carbón o leña","Chimichurri para servir"],
+    steps:["Enciende el fuego y espera a que haya brasas parejas, unos 40 minutos.","Coloca el costillar con el hueso hacia las brasas.","Cocina a fuego bajo 1,5 a 2 horas, sin apurarlo.","Da vuelta la carne y sala con sal gruesa.","Agrega los chorizos y las morcillas los últimos 20 minutos.","Deja reposar y sirve con chimichurri."] },
+  { title:"Locro argentino", cat:"Comidas principales", country:"Argentina", icon:"soup", wiki:"Locro", time:"3 h (+remojo)", servings:"8", difficulty:"Media",
+    desc:"Guiso espeso de maíz, porotos y zapallo, el plato del 25 de mayo.",
+    ingredients:["500 g de maíz blanco remojado","300 g de porotos remojados","300 g de zapallo","300 g de panceta","2 chorizos colorados","2 cebollas","Pimentón y comino","Cebolla de verdeo"],
+    steps:["Cocina el maíz y los porotos en agua 1 hora.","Agrega la panceta y las cebollas picadas.","Suma el zapallo en cubos y cocina 1 hora más, revolviendo.","Incorpora los chorizos en rodajas los últimos 20 minutos.","Prepara una salsa de cebolla de verdeo con pimentón y aceite.","Sirve el locro caliente con la salsa por encima."] },
+  { title:"Pozole rojo", cat:"Comidas principales", country:"México", icon:"soup", wiki:"Pozole", time:"2 h", servings:"6", difficulty:"Media",
+    desc:"Caldo de maíz y cerdo con chile guajillo, servido con lechuga y rábano.",
+    ingredients:["500 g de carne de cerdo","1 lata grande de maíz pozolero","4 chiles guajillo","3 dientes de ajo","1/2 cebolla","Orégano","Lechuga, rábano y limón para servir"],
+    steps:["Cuece el cerdo con ajo, cebolla y sal hasta que esté tierno.","Hidrata los chiles guajillo en agua caliente y licúalos con ajo.","Cuela la salsa y viértela al caldo.","Agrega el maíz y la carne desmenuzada.","Hierve a fuego bajo 30 minutos.","Sirve con lechuga, rábano, orégano y limón."] },
+  { title:"Tamales de pollo", cat:"Comidas principales", country:"México", icon:"cachapa", wiki:"Tamal", time:"2 h", servings:"12", difficulty:"Difícil",
+    desc:"Masa de maíz rellena de pollo en salsa verde, cocida al vapor en hoja.",
+    ingredients:["3 tazas de masa harina","1 taza de manteca","2 tazas de caldo de pollo","Hojas de maíz remojadas","2 tazas de pollo deshebrado","1 taza de salsa verde"],
+    steps:["Bate la manteca hasta que esté esponjosa.","Agrega la masa harina y el caldo poco a poco hasta lograr una masa suave.","Unta una capa de masa en cada hoja de maíz.","Pon pollo con salsa verde en el centro y dobla la hoja.","Acomoda los tamales parados en una vaporera.","Cuece al vapor 1 hora hasta que la masa se despegue de la hoja."] },
+  { title:"Ajiaco santafereño", cat:"Comidas principales", country:"Colombia", icon:"soup", wiki:"Ajiaco", time:"1 h 15 min", servings:"6", difficulty:"Media",
+    desc:"Sopa bogotana de tres papas, pollo y mazorca, con crema y alcaparras.",
+    ingredients:["1 kg de pollo","500 g de papa criolla","500 g de papa pastusa","500 g de papa sabanera","3 mazorcas en trozos","Guascas","Crema de leche, alcaparras y aguacate"],
+    steps:["Cocina el pollo con cebolla, ajo y sal; retira y desmenuza.","Agrega al caldo la papa pastusa y la sabanera en rodajas y cocina hasta que se deshagan.","Suma la mazorca y las guascas.","Incorpora la papa criolla al final.","Regresa el pollo al caldo.","Sirve con crema de leche, alcaparras y aguacate."] },
+  { title:"Papa a la huancaína", cat:"Aperitivos", country:"Perú", icon:"salad", wiki:"Papa a la huancaína", time:"30 min", servings:"4", difficulty:"Fácil",
+    desc:"Papas cocidas bañadas en cremosa salsa de ají amarillo y queso.",
+    ingredients:["5 papas amarillas","4 ajíes amarillos sin venas","200 g de queso fresco","4 galletas de soda","1/2 taza de leche evaporada","Huevos duros y aceitunas","Lechuga"],
+    steps:["Cocina las papas con cáscara y déjalas enfriar.","Licúa el ají, el queso, las galletas y la leche hasta lograr una crema.","Ajusta sal y consistencia.","Pela y corta las papas en rodajas.","Baña con la salsa.","Decora con huevo duro, aceitunas y hojas de lechuga."] },
+  { title:"Anticuchos", cat:"Aperitivos", country:"Perú", icon:"lomosaltado", wiki:"Anticucho", time:"40 min (+marinado)", servings:"4", difficulty:"Media",
+    desc:"Brochetas de corazón de res marinadas en ají panca y vinagre.",
+    ingredients:["500 g de corazón de res","3 cdas de ají panca","1/4 taza de vinagre","3 dientes de ajo","1 cdta de comino","Papas cocidas y choclo","Sal y pimienta"],
+    steps:["Corta el corazón en cubos y retira la grasa.","Mezcla ají panca, vinagre, ajo, comino, sal y pimienta.","Marina la carne 2 horas como mínimo.","Ensarta los cubos en palitos.","Cocina a la parrilla 3 minutos por lado, pincelando con la marinada.","Sirve con papas y choclo."] },
+  { title:"Gazpacho andaluz", cat:"Aperitivos", country:"España", icon:"soup", wiki:"Gazpacho", time:"15 min (+frío)", servings:"4", difficulty:"Fácil",
+    desc:"Sopa fría de tomate, pepino y pimiento, perfecta para el calor.",
+    ingredients:["1 kg de tomates maduros","1 pepino pelado","1 pimiento verde","2 dientes de ajo","1 rebanada de pan","50 ml de aceite de oliva","2 cdas de vinagre de Jerez","Sal"],
+    steps:["Trocea todas las verduras.","Remoja el pan en un poco de agua.","Licúa todo junto hasta obtener una crema fina.","Agrega el aceite en hilo mientras licúas.","Ajusta sal y vinagre.","Enfría al menos 2 horas y sirve bien frío."] },
+  { title:"Croquetas de jamón", cat:"Aperitivos", country:"España", icon:"bunuelo", wiki:"Croqueta", time:"1 h", servings:"20", difficulty:"Media",
+    desc:"Bechamel cremosa con jamón, empanizada y frita.",
+    ingredients:["50 g de mantequilla","50 g de harina","500 ml de leche","100 g de jamón picado","Nuez moscada","2 huevos batidos","Pan rallado","Aceite para freír"],
+    steps:["Derrite la mantequilla y tuesta la harina 2 minutos.","Agrega la leche caliente poco a poco, revolviendo, hasta formar una bechamel espesa.","Incorpora el jamón y la nuez moscada.","Extiende en una fuente y enfría en nevera 3 horas.","Forma las croquetas y pásalas por huevo y pan rallado.","Fríe en aceite caliente hasta dorar."] },
+  { title:"Hallacas", cat:"Comidas principales", country:"Venezuela", icon:"cachapa", wiki:"Hallaca", time:"3 h", servings:"12", difficulty:"Difícil",
+    desc:"El plato navideño: masa de maíz con guiso de carne envuelta en hoja de plátano.",
+    ingredients:["4 tazas de harina de maíz precocida","Caldo de res","Aceite con onoto","500 g de guiso de carne de res y cerdo","Aceitunas, alcaparras y pasas","Hojas de plátano","Pita para amarrar"],
+    steps:["Mezcla la harina con el caldo y el aceite onotado hasta formar una masa suave.","Extiende una porción de masa sobre una hoja de plátano.","Coloca guiso, aceitunas, alcaparras y pasas en el centro.","Cierra la hoja formando un paquete rectangular.","Amarra con pita.","Hierve las hallacas en agua 1 hora."] },
+  { title:"Completo italiano", cat:"Comidas principales", country:"Chile", icon:"toast", wiki:"Completo chileno", time:"15 min", servings:"4", difficulty:"Fácil",
+    desc:"Hot dog chileno cubierto con palta, tomate y mayonesa.",
+    ingredients:["4 panes de completo","4 vienesas","2 tomates picados","1 palta madura","Mayonesa","Chucrut (opcional)"],
+    steps:["Cuece las vienesas en agua caliente.","Pisa la palta con sal.","Pica el tomate en cubos pequeños.","Abre el pan y coloca la vienesa.","Cubre con tomate, palta y una capa generosa de mayonesa.","Sirve enseguida."] },
+  { title:"Pizza margherita", cat:"Comidas principales", country:"Italia", icon:"pie", wiki:"Pizza margherita", time:"1 h 30 min", servings:"4", difficulty:"Media",
+    desc:"Masa fina, salsa de tomate, mozzarella y albahaca fresca.",
+    ingredients:["500 g de harina","300 ml de agua tibia","7 g de levadura seca","10 g de sal","400 g de tomate triturado","250 g de mozzarella","Albahaca y aceite de oliva"],
+    steps:["Mezcla harina, levadura, sal y agua; amasa 10 minutos.","Deja leudar 1 hora tapada.","Estira la masa en discos finos.","Cubre con tomate y mozzarella.","Hornea a la temperatura máxima 8-10 minutos.","Termina con albahaca y un chorrito de aceite."] },
+  { title:"Lasaña boloñesa", cat:"Comidas principales", country:"Italia", icon:"pastelchoclo", wiki:"Lasaña", time:"1 h 30 min", servings:"6", difficulty:"Media",
+    desc:"Capas de pasta, ragú de carne, bechamel y queso gratinado.",
+    ingredients:["12 láminas de lasaña","500 g de carne picada","1 cebolla y 1 zanahoria","500 g de tomate triturado","50 g de mantequilla y 50 g de harina","600 ml de leche","Queso parmesano"],
+    steps:["Sofríe cebolla y zanahoria; agrega la carne y cocina bien.","Suma el tomate y cocina el ragú 30 minutos.","Prepara la bechamel con mantequilla, harina y leche.","Alterna capas de pasta, ragú, bechamel y parmesano en una fuente.","Termina con bechamel y queso.","Hornea a 190 °C unos 35 minutos hasta gratinar."] },
+  { title:"Tiramisú", cat:"Postres", country:"Italia", icon:"cake", wiki:"Tiramisú", time:"30 min (+reposo)", servings:"8", difficulty:"Media",
+    desc:"Bizcochos de café, crema de mascarpone y cacao.",
+    ingredients:["250 g de mascarpone","3 huevos","80 g de azúcar","200 g de bizcochos de soletilla","1 taza de café frío","Cacao en polvo"],
+    steps:["Separa yemas y claras.","Bate las yemas con el azúcar y mezcla con el mascarpone.","Bate las claras a punto de nieve e incorpóralas con suavidad.","Moja los bizcochos en el café y cubre el fondo de una fuente.","Alterna capas de crema y bizcochos.","Refrigera 6 horas y espolvorea cacao antes de servir."] },
+  { title:"Espaguetis a la carbonara", cat:"Comidas principales", country:"Italia", icon:"curry", wiki:"Espaguetis a la carbonara", time:"25 min", servings:"4", difficulty:"Media",
+    desc:"Pasta con huevo, queso pecorino y panceta crujiente, sin crema.",
+    ingredients:["400 g de espaguetis","150 g de panceta","4 yemas y 1 huevo entero","60 g de queso pecorino rallado","Pimienta negra"],
+    steps:["Cocina los espaguetis en agua con sal.","Dora la panceta en una sartén sin aceite.","Bate los huevos con el queso y abundante pimienta.","Escurre la pasta y guarda un poco de agua de cocción.","Mezcla la pasta con la panceta fuera del fuego.","Agrega la mezcla de huevo y un poco de agua hasta lograr una crema."] },
+  { title:"Feijoada", cat:"Comidas principales", country:"Brasil", icon:"bandeja", wiki:"Feijoada", time:"3 h (+remojo)", servings:"8", difficulty:"Media",
+    desc:"Guiso de frijoles negros con cerdo, servido con arroz y naranja.",
+    ingredients:["500 g de frijoles negros","300 g de costilla de cerdo salada","200 g de chorizo","200 g de tocino","2 hojas de laurel","Ajo y cebolla","Arroz y naranja para servir"],
+    steps:["Remoja los frijoles toda la noche.","Cocina las carnes saladas hasta que estén tiernas.","Cuece los frijoles con laurel hasta que se ablanden.","Sofríe ajo y cebolla y agrégalos.","Une las carnes con los frijoles y cocina 1 hora a fuego bajo.","Sirve con arroz blanco y rodajas de naranja."] },
+  { title:"Pão de queijo", cat:"Panadería", country:"Brasil", icon:"bunuelo", wiki:"Pan de queso brasileño", time:"40 min", servings:"20", difficulty:"Fácil",
+    desc:"Panecillos de queso y almidón de yuca, crujientes y elásticos.",
+    ingredients:["2 tazas de almidón de yuca","1 taza de leche","1/2 taza de aceite","2 huevos","1 taza de queso rallado","1 cdta de sal"],
+    steps:["Hierve la leche con el aceite y la sal.","Vierte sobre el almidón y mezcla hasta formar una masa.","Deja entibiar y agrega los huevos y el queso.","Amasa y forma bolitas.","Hornea a 200 °C unos 25 minutos.","Sirve calientes."] },
+  { title:"Brigadeiro", cat:"Postres", country:"Brasil", icon:"cookie", wiki:"Brigadeiro", time:"20 min", servings:"20", difficulty:"Fácil",
+    desc:"Bolitas de chocolate y leche condensada cubiertas de granas.",
+    ingredients:["1 lata de leche condensada","3 cdas de cacao en polvo","1 cda de mantequilla","Granas de chocolate para cubrir"],
+    steps:["Mezcla la leche condensada, el cacao y la mantequilla en una olla.","Cocina a fuego bajo sin dejar de revolver hasta que se despegue del fondo.","Pasa a un plato y deja enfriar.","Unta las manos con mantequilla y forma bolitas.","Cúbrelas con las granas de chocolate."] },
+  {"title": "Canelazo", "cat": "Bebidas", "country": "Ecuador", "icon": "motehuesillo", "wiki": "Canelazo", "time": "15 min", "servings": "4", "difficulty": "Fácil", "desc": "Bebida caliente de canela y naranjilla, típica de los Andes.", "ingredients": ["4 tazas de agua", "3 ramas de canela", "Jugo de 3 naranjillas o naranjas", "Panela o azúcar al gusto", "Aguardiente (opcional)"], "steps": ["Hierve el agua con la canela 10 minutos.", "Agrega la panela y disuelve.", "Suma el jugo de naranjilla.", "Añade el aguardiente si deseas.", "Sirve bien caliente."]},
+  {"title": "Morocho", "cat": "Bebidas", "country": "Ecuador", "icon": "motehuesillo", "wiki": "Morocho (bebida)", "time": "60 min", "servings": "6", "difficulty": "Media", "desc": "Bebida espesa de maíz morocho con leche y canela.", "ingredients": ["1 taza de maíz morocho remojado", "8 tazas de agua", "2 ramas de canela", "1 taza de leche", "Azúcar y pasas"], "steps": ["Cocina el morocho con la canela unos 40 minutos hasta que esté blando.", "Agrega el azúcar y las pasas.", "Incorpora la leche y cocina 10 minutos más sin dejar de remover.", "Sirve caliente."]},
+  {"title": "Jugo de naranjilla", "cat": "Bebidas", "country": "Ecuador", "icon": "lemonade", "wiki": "Naranjilla", "time": "10 min", "servings": "4", "difficulty": "Fácil", "desc": "Jugo refrescante y ácido de la fruta andina.", "ingredients": ["6 naranjillas", "4 tazas de agua", "Azúcar al gusto", "Hielo"], "steps": ["Corta las naranjillas y extrae la pulpa.", "Licúa con el agua a baja velocidad para no triturar las semillas.", "Cuela y endulza.", "Sirve con hielo."]},
+  {"title": "Mate argentino", "cat": "Bebidas", "country": "Argentina", "icon": "lemonade", "wiki": "Mate (infusión)", "time": "10 min", "servings": "1", "difficulty": "Fácil", "desc": "Infusión de yerba mate que se comparte en ronda.", "ingredients": ["Yerba mate", "Agua a 80 °C", "Mate y bombilla"], "steps": ["Llena el mate hasta 3/4 con yerba.", "Inclínalo y humedece la yerba con agua tibia.", "Coloca la bombilla.", "Vierte agua caliente, sin hervir, por un costado.", "Toma y vuelve a cebar."]},
+  {"title": "Submarino", "cat": "Bebidas", "country": "Argentina", "icon": "motehuesillo", "wiki": "Submarino (bebida)", "time": "5 min", "servings": "1", "difficulty": "Fácil", "desc": "Leche caliente en la que se hunde una barra de chocolate.", "ingredients": ["1 taza de leche", "1 barra de chocolate amargo", "Azúcar opcional"], "steps": ["Calienta la leche sin que hierva.", "Sírvela en un vaso alto.", "Hunde la barra de chocolate y revuelve hasta que se derrita."]},
+  {"title": "Horchata mexicana", "cat": "Bebidas", "country": "México", "icon": "icedtea", "wiki": "Horchata", "time": "15 min (+remojo)", "servings": "6", "difficulty": "Fácil", "desc": "Bebida fría de arroz con canela.", "ingredients": ["1 taza de arroz", "1 rama de canela", "4 tazas de agua", "1 taza de leche", "Azúcar al gusto"], "steps": ["Remoja el arroz con la canela 4 horas.", "Licúa todo con el agua.", "Cuela.", "Agrega la leche y el azúcar.", "Sirve bien fría."]},
+  {"title": "Agua de jamaica", "cat": "Bebidas", "country": "México", "icon": "icedtea", "wiki": "Agua de jamaica", "time": "15 min", "servings": "6", "difficulty": "Fácil", "desc": "Infusión fría de flor de jamaica, ácida y refrescante.", "ingredients": ["1 taza de flor de jamaica", "6 tazas de agua", "1/2 taza de azúcar", "Hielo"], "steps": ["Hierve el agua con la jamaica 10 minutos.", "Cuela y endulza.", "Deja enfriar.", "Sirve con hielo."]},
+  {"title": "Champurrado", "cat": "Bebidas", "country": "México", "icon": "motehuesillo", "wiki": "Champurrado", "time": "20 min", "servings": "4", "difficulty": "Media", "desc": "Atole espeso de maíz con chocolate.", "ingredients": ["4 tazas de leche", "1/2 taza de masa harina", "2 tablillas de chocolate", "1 rajita de canela", "Piloncillo"], "steps": ["Disuelve la masa en una taza de leche fría.", "Calienta el resto de la leche con canela y piloncillo.", "Agrega la masa y el chocolate.", "Cocina revolviendo hasta que espese."]},
+  {"title": "Aguapanela con limón", "cat": "Bebidas", "country": "Colombia", "icon": "lemonade", "wiki": "Aguapanela", "time": "10 min", "servings": "4", "difficulty": "Fácil", "desc": "Bebida de panela disuelta en agua, caliente o fría.", "ingredients": ["1 panela", "4 tazas de agua", "Jugo de 2 limones", "Hielo opcional"], "steps": ["Hierve el agua con la panela hasta disolverla.", "Agrega el jugo de limón.", "Sirve caliente o con hielo."]},
+  {"title": "Lulada", "cat": "Bebidas", "country": "Colombia", "icon": "lemonade", "wiki": "Lulada", "time": "15 min", "servings": "6", "difficulty": "Fácil", "desc": "Bebida del Valle del Cauca con lulo, limón y hielo.", "ingredients": ["6 lulos", "Jugo de 3 limones", "Azúcar al gusto", "2 tazas de agua", "Hielo"], "steps": ["Extrae la pulpa de los lulos.", "Machaca con el jugo de limón.", "Agrega azúcar y agua.", "Sirve con abundante hielo."]},
+  {"title": "Chicha morada", "cat": "Bebidas", "country": "Perú", "icon": "icedtea", "wiki": "Chicha morada", "time": "50 min", "servings": "8", "difficulty": "Fácil", "desc": "Bebida de maíz morado, piña y canela.", "ingredients": ["500 g de maíz morado", "Cáscara de 1 piña", "2 manzanas", "3 ramas de canela", "4 clavos de olor", "Jugo de limón", "Azúcar"], "steps": ["Hierve el maíz con la piña, la canela y los clavos 40 minutos.", "Cuela y deja enfriar.", "Agrega azúcar y jugo de limón.", "Sirve frío con manzana picada."]},
+  {"title": "Pisco sour", "cat": "Bebidas", "country": "Perú", "icon": "lemonade", "wiki": "Pisco sour", "time": "5 min", "servings": "2", "difficulty": "Media", "desc": "Cóctel peruano de pisco, limón y clara de huevo.", "ingredients": ["3 medidas de pisco", "1 medida de jugo de limón", "1 medida de jarabe de goma", "1 clara de huevo", "Hielo", "Amargo de angostura"], "steps": ["Licúa todos los ingredientes con hielo.", "Cuela en copas.", "Termina con unas gotas de amargo."]},
+  {"title": "Emoliente", "cat": "Bebidas", "country": "Perú", "icon": "motehuesillo", "wiki": "Emoliente", "time": "30 min", "servings": "4", "difficulty": "Fácil", "desc": "Infusión caliente de hierbas y cebada, vendida en las calles de Lima.", "ingredients": ["Cebada tostada", "Linaza", "Cola de caballo", "Alfalfa", "Limón y miel"], "steps": ["Hierve la cebada y la linaza 20 minutos.", "Agrega las hierbas y apaga el fuego.", "Deja reposar 5 minutos y cuela.", "Endulza con miel y limón."]},
+  {"title": "Terremoto", "cat": "Bebidas", "country": "Chile", "icon": "icedtea", "wiki": "Terremoto (bebida)", "time": "5 min", "servings": "1", "difficulty": "Fácil", "desc": "Vino pipeño blanco con helado de piña.", "ingredients": ["1 vaso grande de vino pipeño blanco", "1 bola de helado de piña", "Un chorrito de granadina"], "steps": ["Sirve el vino en un vaso grande.", "Coloca la bola de helado encima.", "Añade la granadina."]},
+  {"title": "Cola de mono", "cat": "Bebidas", "country": "Chile", "icon": "motehuesillo", "wiki": "Cola de mono", "time": "20 min (+reposo)", "servings": "6", "difficulty": "Media", "desc": "Licor navideño chileno de leche, café y aguardiente.", "ingredients": ["1 litro de leche", "1 taza de aguardiente", "1 taza de azúcar", "2 cdas de café", "Canela y clavo de olor"], "steps": ["Calienta la leche con el azúcar, la canela y el clavo.", "Disuelve el café.", "Deja enfriar y mezcla con el aguardiente.", "Reposa en la nevera 24 horas y sirve frío."]},
+  {"title": "Papelón con limón", "cat": "Bebidas", "country": "Venezuela", "icon": "lemonade", "wiki": "Papelón con limón", "time": "10 min", "servings": "6", "difficulty": "Fácil", "desc": "Refresco de papelón con limón, el favorito del calor.", "ingredients": ["1 pan de papelón", "1 litro de agua", "Jugo de 4 limones", "Hielo"], "steps": ["Disuelve el papelón en agua caliente.", "Deja enfriar.", "Agrega el jugo de limón.", "Sirve con hielo."]},
+  {"title": "Chicha venezolana", "cat": "Bebidas", "country": "Venezuela", "icon": "icedtea", "wiki": "Chicha (bebida venezolana)", "time": "60 min", "servings": "8", "difficulty": "Media", "desc": "Bebida cremosa de arroz con leche condensada.", "ingredients": ["1 taza de arroz", "6 tazas de agua", "1 lata de leche condensada", "Canela", "Vainilla"], "steps": ["Cocina el arroz en el agua hasta que esté muy blando.", "Licúa con la leche condensada y la vainilla.", "Cuela y enfría.", "Sirve con canela en polvo."]},
+  {"title": "Caipirinha", "cat": "Bebidas", "country": "Brasil", "icon": "lemonade", "wiki": "Caipirinha", "time": "5 min", "servings": "1", "difficulty": "Fácil", "desc": "El cóctel nacional de Brasil: lima, azúcar y cachaça.", "ingredients": ["1 lima en trozos", "2 cdas de azúcar", "60 ml de cachaça", "Hielo triturado"], "steps": ["Machaca la lima con el azúcar en un vaso.", "Agrega la cachaça.", "Llena con hielo y mezcla."]},
+  {"title": "Sangría", "cat": "Bebidas", "country": "España", "icon": "icedtea", "wiki": "Sangría", "time": "15 min (+reposo)", "servings": "6", "difficulty": "Fácil", "desc": "Vino tinto con frutas, gaseosa y hielo.", "ingredients": ["1 botella de vino tinto", "2 naranjas", "1 manzana", "1/4 taza de azúcar", "Soda", "Hielo"], "steps": ["Corta las frutas en trozos.", "Mezcla con el vino y el azúcar.", "Refrigera 2 horas.", "Agrega soda y hielo al servir."]},
+  {"title": "Horchata de chufa", "cat": "Bebidas", "country": "España", "icon": "icedtea", "wiki": "Horchata de chufa", "time": "20 min (+remojo)", "servings": "6", "difficulty": "Fácil", "desc": "Bebida valenciana hecha con chufas.", "ingredients": ["250 g de chufas", "1 litro de agua", "100 g de azúcar", "Canela en polvo"], "steps": ["Remoja las chufas 12 horas.", "Tritúralas con el agua.", "Cuela con un paño.", "Endulza y sirve muy fría."]},
+  {"title": "Tinto de verano", "cat": "Bebidas", "country": "España", "icon": "icedtea", "wiki": "Tinto de verano", "time": "3 min", "servings": "2", "difficulty": "Fácil", "desc": "Vino tinto con gaseosa de limón, muy fresco.", "ingredients": ["1 vaso de vino tinto", "1 vaso de gaseosa de limón", "Hielo", "Rodaja de limón"], "steps": ["Llena un vaso con hielo.", "Vierte el vino y la gaseosa a partes iguales.", "Decora con el limón."]},
+  {"title": "Café espresso", "cat": "Bebidas", "country": "Italia", "icon": "motehuesillo", "wiki": "Espresso", "time": "5 min", "servings": "1", "difficulty": "Fácil", "desc": "El café corto e intenso de cada mañana en Italia.", "ingredients": ["Café molido fino", "Agua filtrada"], "steps": ["Llena la base de la cafetera con agua.", "Agrega el café sin presionar.", "Calienta hasta que suba el café.", "Sirve enseguida."]},
+  {"title": "Aperol Spritz", "cat": "Bebidas", "country": "Italia", "icon": "lemonade", "wiki": "Spritz (cóctel)", "time": "5 min", "servings": "1", "difficulty": "Fácil", "desc": "Aperitivo naranja burbujeante del Véneto.", "ingredients": ["3 partes de prosecco", "2 partes de Aperol", "1 parte de soda", "Hielo", "Rodaja de naranja"], "steps": ["Llena una copa con hielo.", "Vierte el prosecco, el Aperol y la soda.", "Mezcla suavemente.", "Decora con la naranja."]},
+  {"title": "Chai masala", "cat": "Bebidas", "country": "India", "icon": "motehuesillo", "wiki": "Masala chai", "time": "15 min", "servings": "2", "difficulty": "Fácil", "desc": "Té negro especiado con leche.", "ingredients": ["2 tazas de agua", "1 taza de leche", "2 cdas de té negro", "1 trozo de jengibre", "Cardamomo y canela", "Azúcar"], "steps": ["Hierve el agua con jengibre y especias 5 minutos.", "Agrega el té y cocina 2 minutos.", "Suma la leche y el azúcar.", "Hierve una vez más y cuela."]},
+  {"title": "Lassi de mango", "cat": "Bebidas", "country": "India", "icon": "lemonade", "wiki": "Lassi", "time": "5 min", "servings": "2", "difficulty": "Fácil", "desc": "Batido de yogur y mango, fresco y cremoso.", "ingredients": ["1 taza de yogur natural", "1 mango maduro", "Azúcar o miel", "Hielo", "Pizca de cardamomo"], "steps": ["Pela y trocea el mango.", "Licúa con el yogur, el hielo y el endulzante.", "Sirve con una pizca de cardamomo."]},
+  {"title": "Té de menta marroquí", "cat": "Bebidas", "country": "Medio Oriente", "icon": "motehuesillo", "wiki": "Té a la menta", "time": "10 min", "servings": "4", "difficulty": "Fácil", "desc": "Té verde con abundante menta fresca y azúcar.", "ingredients": ["2 cdas de té verde", "1 manojo de menta fresca", "4 tazas de agua", "Azúcar al gusto"], "steps": ["Hierve el agua y viértela sobre el té.", "Agrega la menta y el azúcar.", "Deja reposar 5 minutos.", "Sirve desde lo alto para que forme espuma."]},
+  {"title": "Pan de yuca", "cat": "Panadería", "country": "Ecuador", "icon": "bunuelo", "wiki": "Pan de yuca", "time": "40 min", "servings": "10", "difficulty": "Media", "desc": "Panecillos de almidón de yuca y queso, crujientes y elásticos.", "ingredients": ["2 tazas de almidón de yuca", "1 taza de queso rallado", "1 huevo", "50 g de mantequilla", "1 cdta de polvo de hornear", "Sal"], "steps": ["Mezcla el almidón con el queso, la sal y el polvo de hornear.", "Agrega la mantequilla blanda y el huevo.", "Amasa hasta formar una masa suave.", "Forma bolitas y hornea a 200 °C unos 20 minutos."]},
+  {"title": "Humitas", "cat": "Panadería", "country": "Ecuador", "icon": "cachapa", "wiki": "Humita", "time": "70 min", "servings": "10", "difficulty": "Media", "desc": "Choclo molido con queso, cocido al vapor en su propia hoja.", "ingredients": ["8 choclos tiernos", "1/2 taza de queso fresco", "2 huevos", "50 g de mantequilla", "1/2 cebolla blanca", "Hojas de choclo"], "steps": ["Ralla o muele los choclos.", "Mezcla con huevos, queso, mantequilla y cebolla refrita.", "Rellena las hojas de choclo y ciérralas.", "Cocina al vapor 45 minutos."]},
+  {"title": "Medialunas", "cat": "Panadería", "country": "Argentina", "icon": "empanada", "wiki": "Medialuna (pastelería)", "time": "150 min", "servings": "12", "difficulty": "Difícil", "desc": "Facturas de manteca, tiernas y brillantes de almíbar.", "ingredients": ["500 g de harina", "25 g de levadura", "100 g de manteca", "80 g de azúcar", "1 huevo", "Leche", "Almíbar para pincelar"], "steps": ["Prepara la masa con harina, levadura, azúcar, huevo y leche; deja leudar 1 hora.", "Estira y unta con manteca.", "Corta triángulos y enrolla formando medias lunas.", "Deja leudar 30 minutos y hornea a 180 °C 15 minutos.", "Pincela con almíbar."]},
+  {"title": "Conchas", "cat": "Panadería", "country": "México", "icon": "cookie", "wiki": "Concha (pan)", "time": "120 min", "servings": "10", "difficulty": "Media", "desc": "Pan dulce con cobertura de azúcar en forma de concha.", "ingredients": ["500 g de harina", "150 g de azúcar", "2 huevos", "100 g de mantequilla", "10 g de levadura", "Leche", "Cobertura de azúcar y mantequilla"], "steps": ["Amasa los ingredientes del pan y deja leudar 1 hora.", "Forma bolitas.", "Prepara la cobertura y cúbrelas, marcando la forma de concha.", "Hornea a 180 °C 18 minutos."]},
+  {"title": "Bolillo mexicano", "cat": "Panadería", "country": "México", "icon": "loaf", "wiki": "Bolillo", "time": "150 min", "servings": "8", "difficulty": "Media", "desc": "Pan blanco de corteza crujiente y miga suave.", "ingredients": ["500 g de harina", "10 g de sal", "10 g de levadura", "300 ml de agua tibia", "1 cda de azúcar"], "steps": ["Amasa todos los ingredientes 10 minutos.", "Deja leudar 1 hora.", "Forma óvalos con un corte en el centro.", "Hornea a 220 °C con vapor 20 minutos."]},
+  {"title": "Pan de muerto", "cat": "Panadería", "country": "México", "icon": "loaf", "wiki": "Pan de muerto", "time": "150 min", "servings": "8", "difficulty": "Media", "desc": "Pan dulce de azahar con huesitos para el Día de Muertos.", "ingredients": ["500 g de harina", "120 g de azúcar", "3 huevos", "100 g de mantequilla", "10 g de levadura", "Agua de azahar", "Anís"], "steps": ["Amasa con azahar y anís; deja leudar 1 hora.", "Forma una bola y los huesitos.", "Coloca los huesitos encima.", "Hornea a 180 °C 25 minutos.", "Pincela con mantequilla y pasa por azúcar."]},
+  {"title": "Pandebono", "cat": "Panadería", "country": "Colombia", "icon": "bunuelo", "wiki": "Pandebono", "time": "35 min", "servings": "12", "difficulty": "Fácil", "desc": "Roscas de queso y almidón, calientes y suaves.", "ingredients": ["1 taza de almidón de yuca", "1 taza de harina de maíz", "1 taza de queso costeño", "2 huevos", "Un poco de leche"], "steps": ["Mezcla el almidón, la harina y el queso.", "Agrega los huevos y leche hasta formar una masa.", "Forma bolitas o roscas.", "Hornea a 200 °C 20 minutos."]},
+  {"title": "Picarones", "cat": "Panadería", "country": "Perú", "icon": "bunuelo", "wiki": "Picarones", "time": "90 min", "servings": "6", "difficulty": "Media", "desc": "Anillos fritos de zapallo y camote con miel de chancaca.", "ingredients": ["1 taza de zapallo cocido", "1 taza de camote cocido", "3 tazas de harina", "1 cdta de levadura", "Anís y canela", "Chancaca"], "steps": ["Muele el zapallo y el camote.", "Mezcla con harina, levadura y anís; deja reposar 1 hora.", "Forma anillos con las manos mojadas y fríelos.", "Baña con miel de chancaca."]},
+  {"title": "Pan chuta", "cat": "Panadería", "country": "Perú", "icon": "loaf", "wiki": "Pan chuta", "time": "120 min", "servings": "6", "difficulty": "Media", "desc": "Pan grande y redondo de Cusco, con corteza dorada.", "ingredients": ["500 g de harina", "10 g de levadura", "1 cdta de sal", "1 cda de anís", "300 ml de agua tibia", "Manteca"], "steps": ["Amasa los ingredientes.", "Deja leudar 1 hora.", "Forma discos grandes.", "Hornea a 200 °C 30 minutos."]},
+  {"title": "Marraqueta", "cat": "Panadería", "country": "Chile", "icon": "loaf", "wiki": "Marraqueta", "time": "180 min", "servings": "8", "difficulty": "Difícil", "desc": "Pan chileno de cuatro gajos y corteza crocante.", "ingredients": ["500 g de harina", "10 g de sal", "8 g de levadura", "300 ml de agua"], "steps": ["Amasa y deja reposar 2 horas.", "Divide y forma bolas.", "Marca el centro con el canto de la mano.", "Hornea a 230 °C con vapor 20 minutos."]},
+  {"title": "Sopaipillas", "cat": "Panadería", "country": "Chile", "icon": "cookie", "wiki": "Sopaipilla", "time": "40 min", "servings": "12", "difficulty": "Fácil", "desc": "Discos de zapallo fritos, ideales con pebre o chancaca.", "ingredients": ["3 tazas de harina", "1 taza de zapallo cocido", "2 cdas de manteca", "1 cdta de polvo de hornear", "Aceite para freír"], "steps": ["Mezcla el zapallo molido con la manteca y los secos.", "Amasa y estira fino.", "Corta discos y pínchalos.", "Fríelos hasta que doren."]},
+  {"title": "Pan de jamón", "cat": "Panadería", "country": "Venezuela", "icon": "loaf", "wiki": "Pan de jamón", "time": "180 min", "servings": "8", "difficulty": "Difícil", "desc": "Pan navideño relleno de jamón, aceitunas y pasas.", "ingredients": ["500 g de harina", "10 g de levadura", "1 huevo", "50 g de mantequilla", "200 g de jamón", "Aceitunas y pasas"], "steps": ["Amasa y deja leudar 1 hora.", "Estira un rectángulo y rellena con jamón, aceitunas y pasas.", "Enrolla y sella.", "Deja leudar 30 minutos y hornea a 180 °C 35 minutos."]},
+  {"title": "Golfeados", "cat": "Panadería", "country": "Venezuela", "icon": "pie", "wiki": "Golfeado", "time": "150 min", "servings": "10", "difficulty": "Media", "desc": "Rollos dulces con papelón, anís y queso.", "ingredients": ["500 g de harina", "10 g de levadura", "1 huevo", "Papelón rallado", "Anís", "Queso de mano rallado"], "steps": ["Amasa y deja leudar 1 hora.", "Estira, unta con papelón y anís y enrolla.", "Corta rodajas.", "Hornea a 180 °C 25 minutos.", "Cubre con queso."]},
+  {"title": "Tapioca brasileña", "cat": "Panadería", "country": "Brasil", "icon": "pancake", "wiki": "Tapioca (comida)", "time": "10 min", "servings": "2", "difficulty": "Fácil", "desc": "Crepe de goma de tapioca, con queso o coco.", "ingredients": ["1 taza de goma de tapioca", "Queso o coco rallado", "Pizca de sal"], "steps": ["Calienta una sartén seca.", "Esparce la tapioca en una capa fina.", "Cuando cuaje, agrega el relleno.", "Dobla y sirve."]},
+  {"title": "Bolo de fubá", "cat": "Panadería", "country": "Brasil", "icon": "loaf", "wiki": "Bolo de fubá", "time": "60 min", "servings": "10", "difficulty": "Fácil", "desc": "Bizcocho esponjoso de harina de maíz.", "ingredients": ["1 taza de harina de maíz fina", "1 taza de harina de trigo", "3 huevos", "1 taza de azúcar", "1 taza de leche", "1/2 taza de aceite"], "steps": ["Licúa huevos, leche, aceite y azúcar.", "Agrega las harinas.", "Vierte en un molde.", "Hornea a 180 °C 40 minutos."]},
+  {"title": "Pan con tomate", "cat": "Panadería", "country": "España", "icon": "toast", "wiki": "Pan con tomate", "time": "10 min", "servings": "4", "difficulty": "Fácil", "desc": "Tostada frotada con tomate, aceite y sal.", "ingredients": ["4 rebanadas de pan rústico", "2 tomates maduros", "Aceite de oliva", "Sal", "1 diente de ajo"], "steps": ["Tuesta el pan.", "Frótalo con ajo.", "Unta el tomate rallado.", "Termina con aceite y sal."]},
+  {"title": "Ensaimada", "cat": "Panadería", "country": "España", "icon": "pie", "wiki": "Ensaimada", "time": "180 min", "servings": "8", "difficulty": "Difícil", "desc": "Espiral de masa hojaldrada mallorquina con azúcar glas.", "ingredients": ["500 g de harina", "10 g de levadura", "100 g de azúcar", "2 huevos", "100 g de manteca de cerdo", "Azúcar glas"], "steps": ["Amasa con huevos y azúcar; deja leudar 1 hora.", "Estira muy fino y unta con manteca.", "Enrolla y forma una espiral.", "Deja leudar 2 horas y hornea a 180 °C 20 minutos.", "Espolvorea azúcar glas."]},
+  {"title": "Magdalenas", "cat": "Panadería", "country": "España", "icon": "cookie", "wiki": "Magdalena (repostería)", "time": "35 min", "servings": "12", "difficulty": "Fácil", "desc": "Bizcochitos esponjosos con aroma a limón.", "ingredients": ["3 huevos", "150 g de azúcar", "150 g de harina", "100 ml de aceite", "Ralladura de limón", "1 cdta de polvo de hornear"], "steps": ["Bate huevos y azúcar hasta espumar.", "Agrega aceite y ralladura.", "Incorpora la harina con el polvo de hornear.", "Rellena moldes hasta 3/4.", "Hornea a 200 °C 12 minutos."]},
+  {"title": "Focaccia", "cat": "Panadería", "country": "Italia", "icon": "pie", "wiki": "Focaccia", "time": "150 min", "servings": "8", "difficulty": "Media", "desc": "Pan plano de oliva y romero con hoyuelos.", "ingredients": ["500 g de harina", "10 g de levadura", "350 ml de agua", "Aceite de oliva", "Romero", "Sal gruesa"], "steps": ["Mezcla harina, levadura, agua y sal; deja leudar 1 hora.", "Extiende en una bandeja aceitada.", "Haz hoyuelos con los dedos.", "Cubre con aceite, romero y sal.", "Hornea a 220 °C 20 minutos."]},
+  {"title": "Ciabatta", "cat": "Panadería", "country": "Italia", "icon": "loaf", "wiki": "Ciabatta", "time": "180 min", "servings": "8", "difficulty": "Media", "desc": "Pan italiano de miga alveolada y corteza fina.", "ingredients": ["500 g de harina", "400 ml de agua", "8 g de levadura", "10 g de sal", "Aceite de oliva"], "steps": ["Mezcla sin amasar; deja reposar 2 horas con pliegues.", "Divide con harina.", "Estira en rectángulos.", "Hornea a 230 °C 25 minutos."]},
+  {"title": "Naan", "cat": "Panadería", "country": "India", "icon": "pancake", "wiki": "Naan", "time": "90 min", "servings": "6", "difficulty": "Media", "desc": "Pan plano suave cocinado en sartén o tandoor.", "ingredients": ["500 g de harina", "1 yogur natural", "7 g de levadura", "1 cdta de azúcar", "Agua tibia", "Mantequilla"], "steps": ["Mezcla yogur, levadura, azúcar y agua con la harina.", "Amasa y deja leudar 1 hora.", "Estira discos.", "Cocina en sartén muy caliente.", "Unta con mantequilla."]},
+  {"title": "Chapati", "cat": "Panadería", "country": "India", "icon": "pancake", "wiki": "Chapati", "time": "30 min", "servings": "8", "difficulty": "Fácil", "desc": "Pan plano integral, base de la comida diaria.", "ingredients": ["2 tazas de harina integral", "1 taza de agua tibia", "1 cdta de sal", "Aceite"], "steps": ["Mezcla los ingredientes y amasa.", "Reposa 15 minutos.", "Estira discos finos.", "Cocina en sartén seca hasta que inflen."]},
+  {"title": "Pan pita", "cat": "Panadería", "country": "Medio Oriente", "icon": "pancake", "wiki": "Pan de pita", "time": "90 min", "servings": "8", "difficulty": "Media", "desc": "Pan hueco que se infla al hornear.", "ingredients": ["500 g de harina", "7 g de levadura", "1 cdta de sal", "300 ml de agua tibia", "1 cda de aceite"], "steps": ["Amasa y deja leudar 1 hora.", "Divide y estira discos.", "Hornea a 250 °C sobre una piedra o bandeja caliente 4 minutos."]},
+  {"title": "Patacones", "cat": "Aperitivos", "country": "Ecuador", "icon": "cookie", "wiki": "Patacón", "time": "20 min", "servings": "4", "difficulty": "Fácil", "desc": "Rodajas de plátano verde fritas dos veces.", "ingredients": ["2 plátanos verdes", "Aceite para freír", "Sal"], "steps": ["Corta el plátano en rodajas gruesas.", "Fríe 3 minutos.", "Aplasta con un plato o prensa.", "Vuelve a freír hasta dorar y sala."]},
+  {"title": "Llapingachos", "cat": "Aperitivos", "country": "Ecuador", "icon": "arepa", "wiki": "Llapingachos", "time": "40 min", "servings": "6", "difficulty": "Media", "desc": "Tortillas de papa rellenas de queso, doradas en sartén.", "ingredients": ["1 kg de papas", "200 g de queso fresco", "Cebolla y achiote", "Sal", "Aceite"], "steps": ["Cocina y aplasta las papas.", "Mezcla con cebolla refrita con achiote.", "Forma bolitas, rellena con queso y aplana.", "Dora en sartén 4 minutos por lado."]},
+  {"title": "Provoleta", "cat": "Aperitivos", "country": "Argentina", "icon": "pie", "wiki": "Provoleta", "time": "15 min", "servings": "4", "difficulty": "Fácil", "desc": "Queso provolone a la parrilla con orégano.", "ingredients": ["1 provoleta", "Orégano", "Ají molido", "Aceite de oliva"], "steps": ["Coloca el queso sobre la parrilla caliente.", "Cuando dore, da vuelta.", "Condimenta con orégano y ají.", "Sirve de inmediato."]},
+  {"title": "Choripán", "cat": "Aperitivos", "country": "Argentina", "icon": "toast", "wiki": "Choripán", "time": "20 min", "servings": "4", "difficulty": "Fácil", "desc": "Chorizo a la parrilla en pan con chimichurri.", "ingredients": ["4 chorizos", "4 panes", "Chimichurri"], "steps": ["Cocina los chorizos a la parrilla 15 minutos.", "Abre los chorizos por la mitad si quieres.", "Coloca en el pan y cubre con chimichurri."]},
+  {"title": "Quesadillas", "cat": "Aperitivos", "country": "México", "icon": "taco", "wiki": "Quesadilla", "time": "15 min", "servings": "2", "difficulty": "Fácil", "desc": "Tortilla doblada con queso derretido.", "ingredients": ["4 tortillas", "200 g de queso Oaxaca", "Salsa"], "steps": ["Calienta la tortilla.", "Coloca el queso deshebrado.", "Dobla y cocina hasta que dore.", "Sirve con salsa."]},
+  {"title": "Elotes mexicanos", "cat": "Aperitivos", "country": "México", "icon": "tequeno", "wiki": "Elote", "time": "20 min", "servings": "4", "difficulty": "Fácil", "desc": "Mazorcas con mayonesa, queso y chile.", "ingredients": ["4 mazorcas", "Mayonesa", "Queso cotija", "Chile en polvo", "Limón"], "steps": ["Cuece o asa las mazorcas.", "Unta con mayonesa.", "Cubre con queso y chile.", "Exprime limón."]},
+  {"title": "Empanadas colombianas", "cat": "Aperitivos", "country": "Colombia", "icon": "empanada", "wiki": "Empanada", "time": "50 min", "servings": "12", "difficulty": "Media", "desc": "Empanadas de masa de maíz, rellenas de carne y papa.", "ingredients": ["2 tazas de harina de maíz", "Agua tibia", "Sal", "300 g de carne y papa guisadas", "Aceite"], "steps": ["Amasa harina, agua y sal.", "Forma discos.", "Rellena y cierra.", "Fríe hasta dorar."]},
+  {"title": "Papas rellenas", "cat": "Aperitivos", "country": "Colombia", "icon": "bunuelo", "wiki": "Papa rellena", "time": "60 min", "servings": "8", "difficulty": "Media", "desc": "Bolas de puré de papa rellenas de carne, fritas.", "ingredients": ["1 kg de papas", "300 g de carne guisada", "Huevo", "Harina", "Aceite"], "steps": ["Cocina y aplasta las papas.", "Forma bolas y rellena con la carne.", "Pasa por harina y huevo.", "Fríe hasta dorar."]},
+  {"title": "Causa limeña", "cat": "Aperitivos", "country": "Perú", "icon": "salad", "wiki": "Causa limeña", "time": "40 min", "servings": "6", "difficulty": "Media", "desc": "Puré frío de papa amarilla con limón, relleno de pollo.", "ingredients": ["1 kg de papa amarilla", "Jugo de 3 limones", "Ají amarillo", "2 tazas de pollo deshilachado", "Mayonesa", "Palta"], "steps": ["Prepara un puré con papa, limón y ají.", "Mezcla el pollo con mayonesa.", "Arma capas de puré, relleno y palta.", "Enfría y sirve."]},
+  {"title": "Choritos a la chalaca", "cat": "Aperitivos", "country": "Perú", "icon": "ceviche", "wiki": "Choritos a la chalaca", "time": "25 min", "servings": "4", "difficulty": "Fácil", "desc": "Mejillones con salsa criolla de cebolla y limón.", "ingredients": ["20 choritos", "1 cebolla morada", "2 tomates", "Jugo de limón", "Ají", "Cilantro"], "steps": ["Cocina los choritos al vapor hasta que abran.", "Pica la cebolla, el tomate y el cilantro.", "Mezcla con limón y ají.", "Sirve sobre cada chorito."]},
+  {"title": "Machas a la parmesana", "cat": "Aperitivos", "country": "Chile", "icon": "pastelchoclo", "wiki": "Machas a la parmesana", "time": "20 min", "servings": "4", "difficulty": "Fácil", "desc": "Machas gratinadas con queso parmesano y vino blanco.", "ingredients": ["12 machas", "Queso parmesano", "Mantequilla", "Vino blanco"], "steps": ["Abre las machas.", "Rocía con vino blanco y mantequilla.", "Cubre con parmesano.", "Gratina 8 minutos."]},
+  {"title": "Coxinha", "cat": "Aperitivos", "country": "Brasil", "icon": "empanada", "wiki": "Coxinha", "time": "80 min", "servings": "20", "difficulty": "Media", "desc": "Croqueta de masa rellena de pollo, con forma de gota.", "ingredients": ["2 tazas de caldo", "2 tazas de harina", "2 tazas de pollo deshilachado", "Pan rallado", "Huevo", "Aceite"], "steps": ["Hierve el caldo y agrega la harina.", "Amasa y deja enfriar.", "Rellena con el pollo y forma una gota.", "Pasa por huevo y pan rallado.", "Fríe."]},
+  {"title": "Pastel de feira", "cat": "Aperitivos", "country": "Brasil", "icon": "tequeno", "wiki": "Pastel (comida)", "time": "45 min", "servings": "12", "difficulty": "Media", "desc": "Pastel frito y crujiente, con queso o carne.", "ingredients": ["2 tazas de harina", "Agua", "1 cda de aceite", "Queso o carne", "Aceite para freír"], "steps": ["Amasa harina, agua, aceite y sal.", "Estira muy fino.", "Rellena y cierra.", "Fríe."]},
+  {"title": "Patatas bravas", "cat": "Aperitivos", "country": "España", "icon": "tortillapatata", "wiki": "Patatas bravas", "time": "40 min", "servings": "4", "difficulty": "Fácil", "desc": "Papas fritas con salsa brava picante.", "ingredients": ["4 papas", "Aceite", "Pimentón picante", "Tomate", "Ajo"], "steps": ["Corta las papas en cubos y fríelas.", "Prepara la salsa con tomate, pimentón y ajo.", "Baña las papas."]},
+  {"title": "Pimientos de Padrón", "cat": "Aperitivos", "country": "España", "icon": "salad", "wiki": "Pimientos de Padrón", "time": "10 min", "servings": "4", "difficulty": "Fácil", "desc": "Pimientos fritos con sal gruesa; unos pican y otros no.", "ingredients": ["300 g de pimientos de Padrón", "Aceite de oliva", "Sal gruesa"], "steps": ["Calienta aceite en una sartén.", "Fríe los pimientos 3 minutos.", "Escurre y sala."]},
+  {"title": "Gambas al ajillo", "cat": "Aperitivos", "country": "España", "icon": "curry", "wiki": "Gambas al ajillo", "time": "15 min", "servings": "3", "difficulty": "Fácil", "desc": "Gambas en aceite con ajo y guindilla.", "ingredients": ["300 g de gambas", "4 dientes de ajo", "Guindilla", "Aceite de oliva", "Perejil"], "steps": ["Dora el ajo laminado en aceite.", "Agrega la guindilla y las gambas.", "Cocina 3 minutos.", "Termina con perejil."]},
+  {"title": "Bruschetta", "cat": "Aperitivos", "country": "Italia", "icon": "toast", "wiki": "Bruschetta", "time": "15 min", "servings": "4", "difficulty": "Fácil", "desc": "Pan tostado con tomate, albahaca y ajo.", "ingredients": ["4 rebanadas de pan", "3 tomates", "Albahaca", "1 diente de ajo", "Aceite de oliva"], "steps": ["Tuesta el pan y frota con ajo.", "Pica el tomate y mezcla con albahaca y aceite.", "Cubre el pan."]},
+  {"title": "Samosas", "cat": "Aperitivos", "country": "India", "icon": "empanada", "wiki": "Samosa", "time": "60 min", "servings": "12", "difficulty": "Media", "desc": "Triángulos fritos de masa rellenos de papa y arvejas.", "ingredients": ["2 tazas de harina", "Agua", "3 papas", "1/2 taza de arvejas", "Comino y garam masala", "Aceite"], "steps": ["Amasa harina, agua y aceite.", "Cocina las papas con las especias y las arvejas.", "Forma conos, rellena y sella.", "Fríe hasta dorar."]},
+  {"title": "Pakoras", "cat": "Aperitivos", "country": "India", "icon": "bunuelo", "wiki": "Pakora", "time": "30 min", "servings": "4", "difficulty": "Fácil", "desc": "Verduras fritas en masa de harina de garbanzo.", "ingredients": ["1 taza de harina de garbanzo", "Cebolla y espinaca", "Comino y cúrcuma", "Agua", "Aceite"], "steps": ["Mezcla la harina con las especias y el agua.", "Agrega las verduras picadas.", "Fríe cucharadas de mezcla hasta dorar."]},
+  {"title": "Falafel", "cat": "Aperitivos", "country": "Medio Oriente", "icon": "bunuelo", "wiki": "Falafel", "time": "40 min (+remojo)", "servings": "6", "difficulty": "Media", "desc": "Croquetas de garbanzo con hierbas y especias.", "ingredients": ["2 tazas de garbanzos remojados", "1 cebolla", "Perejil y cilantro", "Ajo", "Comino", "Aceite"], "steps": ["Procesa todo sin hacer puré.", "Forma bolitas.", "Fríe hasta que estén doradas."]},
+  {"title": "Baba ganoush", "cat": "Aperitivos", "country": "Medio Oriente", "icon": "hummus", "wiki": "Baba ganoush", "time": "40 min", "servings": "4", "difficulty": "Fácil", "desc": "Crema de berenjena asada con tahini y limón.", "ingredients": ["2 berenjenas", "2 cdas de tahini", "Jugo de 1 limón", "1 diente de ajo", "Aceite de oliva"], "steps": ["Asa las berenjenas hasta que estén blandas.", "Retira la pulpa.", "Mezcla con tahini, limón y ajo.", "Sirve con aceite de oliva."]}
+];
+
+/* ---------------- AMPLIACIÓN: calorías, banderas, categorías nuevas ---------------- */
+const FLAG_CODE = {"Ecuador":"ec","Argentina":"ar","México":"mx","Colombia":"co","Perú":"pe","Chile":"cl","Venezuela":"ve","Brasil":"br","España":"es","Italia":"it","India":"in","Líbano":"lb","Grecia":"gr"};
+function flagImg(c){ return FLAG_CODE[c] ? `<img class="flagimg" src="https://flagcdn.com/w40/${FLAG_CODE[c]}.png" alt="" onerror="this.style.display='none'">` : '🌍 '; }
+DATA.forEach(d=>{ if(d.country==="Medio Oriente") d.country="Líbano"; if(d.country==="Mediterráneo") d.country="Grecia"; });
+CATS["Sopas"]={color:"#C4693B", bg:"#F6E3D6"};
+CATS["Tartas"]={color:"#B0627A", bg:"#F3E0E7"};
+CATS["Saludable"]={color:"#4F8A5B", bg:"#DDEEDF"};
+const TO_SOPAS = ["Sopa de lentejas con comino","Gazpacho andaluz","Encebollado","Locro de papa","Locro argentino","Fanesca","Ajiaco santafereño","Pozole rojo"];
+DATA.forEach(d=>{ if(TO_SOPAS.includes(d.title)) d.cat="Sopas"; if(d.title==="Tarta de manzana rústica") d.cat="Tartas"; if(d.title==="Baba ganoush") d.wiki="en:Baba ghanoush"; });
+const NEW_RAW = `
+Arroz con leche colombiano|Postres|Colombia|suspiro|40 min|6|Fácil|290|Cremoso, con canela y clavos.|1 taza de arroz;4 tazas de leche;1 rama de canela;3 clavos de olor;1/2 taza de azúcar;Pasas|Hierve el arroz con agua y canela 10 minutos.;Añade la leche y los clavos y cocina a fuego bajo 20 minutos, moviendo.;Agrega azúcar y pasas y cocina 5 minutos más.;Sirve tibio o frío con canela.
+Quesillo venezolano|Postres|Venezuela|suspiro|75 min|8|Media|310|Flan denso al baño María con caramelo.|1 lata de leche condensada;1 lata de leche evaporada;5 huevos;1 cdta de vainilla;1/2 taza de azúcar para el caramelo|Haz el caramelo y cubre el molde.;Licúa condensada, evaporada, huevos y vainilla.;Vierte en el molde y tapa con papel aluminio.;Cocina al baño María 50 minutos a fuego bajo.;Enfría y desmolda.
+Leche asada|Postres|Chile|suspiro|60 min|6|Fácil|230|Postre chileno horneado con costra de caramelo.|4 tazas de leche;4 huevos;3/4 taza de azúcar;1 cdta de vainilla;Azúcar para el caramelo|Carameliza el molde.;Mezcla leche, huevos, azúcar y vainilla.;Vierte y hornea al baño María a 170°C por 45 minutos.;Enfría antes de servir.
+Espumilla|Postres|Ecuador|suspiro|30 min|6|Media|140|Merengue de guayaba servido en cono.|2 tazas de pulpa de guayaba;1 taza de azúcar;2 claras de huevo;Conos o barquillos|Bate la pulpa con las claras y el azúcar.;Sigue batiendo 10-15 minutos hasta que quede firme y espumoso.;Sirve en conos.
+Pudim de leite|Postres|Brasil|suspiro|80 min|8|Media|320|Flan brasileño muy cremoso.|1 lata de leche condensada;1 lata de leche entera;3 huevos;1 taza de azúcar para el caramelo|Prepara el caramelo en el molde.;Licúa todo 2 minutos.;Vierte y hornea al baño María 1 hora a 170°C.;Enfría 4 horas y desmolda.
+Flan napolitano|Postres|México|suspiro|70 min|8|Media|340|Flan con queso crema y caramelo.|1 lata de leche condensada;1 lata de leche evaporada;4 huevos;100 g de queso crema;1 cdta de vainilla;Caramelo|Prepara el caramelo en el molde.;Licúa todo.;Hornea al baño María 50 minutos a 180°C.;Refrigera 4 horas.
+Flan con dulce de leche|Postres|Argentina|suspiro|70 min|8|Fácil|360|Clásico argentino con dulce de leche y crema.|4 tazas de leche;4 huevos;3/4 taza de azúcar;Dulce de leche;Crema|Prepara el caramelo en el molde.;Bate leche, huevos y azúcar.;Hornea al baño María 50 minutos.;Enfría, desmolda y sirve con dulce de leche y crema.
+Crema catalana|Postres|España|suspiro|45 min|6|Media|260|Crema de yemas con azúcar quemado.|2 tazas de leche;4 yemas;1/2 taza de azúcar;1 cda de maicena;Cáscara de limón y canela;Azúcar extra|Calienta la leche con limón y canela.;Bate yemas, azúcar y maicena.;Une y cocina revolviendo hasta espesar.;Reparte en cuencos y enfría 3 horas.;Quema azúcar por encima.
+Panna cotta|Postres|Italia|suspiro|20 min|4|Fácil|330|Crema italiana de nata con frutos rojos.|2 tazas de nata;1/3 taza de azúcar;2 cdtas de gelatina sin sabor;1 cdta de vainilla;Frutos rojos|Hidrata la gelatina en agua fría.;Calienta nata y azúcar sin hervir.;Añade gelatina y vainilla.;Vierte en vasos y refrigera 4 horas.;Sirve con frutos rojos.
+Mazamorra morada|Postres|Perú|suspiro|60 min|8|Media|220|Postre de maíz morado con frutas y especias.|1 kg de maíz morado;1 rama de canela;4 clavos;1 piña (cáscara y trozos);1 taza de azúcar;Almidón de camote|Hierve maíz, canela, clavos y cáscara de piña 45 minutos.;Cuela y añade azúcar y frutas.;Espesa con almidón disuelto.;Sirve frío con canela.
+Mhalabiye|Postres|Líbano|suspiro|25 min|6|Fácil|210|Pudín de leche con agua de azahar y pistacho.|4 tazas de leche;1/2 taza de maicena;1/2 taza de azúcar;1 cda de agua de azahar;Pistachos|Disuelve la maicena en leche fría.;Cocina con azúcar revolviendo hasta espesar.;Añade el agua de azahar.;Enfría en copas y decora con pistacho.
+Kheer|Postres|India|suspiro|50 min|6|Fácil|250|Arroz con leche con cardamomo y almendras.|1/2 taza de arroz basmati;4 tazas de leche;1/2 taza de azúcar;4 vainas de cardamomo;Almendras|Cocina el arroz en la leche a fuego bajo 35 minutos.;Añade azúcar y cardamomo.;Cocina 10 minutos más.;Sirve con almendras.
+Sancocho de gallina|Sopas|Colombia|soup|120 min|6|Media|520|Sopa espesa de gallina con yuca, plátano y mazorca.|1 gallina o pollo troceado;2 plátanos verdes;300 g de yuca;2 mazorcas;Cebolla larga, cilantro y comino;Sal|Hierve el pollo con cebolla 40 minutos.;Añade yuca, plátano y mazorca.;Cocina 40 minutos hasta que ablanden.;Sirve con cilantro y arroz.
+Caldo de bolas de verde|Sopas|Ecuador|soup|60 min|4|Media|480|Sopa manabita con bolas de plátano verde rellenas.|4 plátanos verdes;200 g de carne molida;Maní molido;Cebolla y ajo;Cilantro;Caldo de res|Cocina los plátanos y tritúralos hasta hacer una masa.;Forma bolas rellenas con carne sofrita.;Hierve el caldo con el maní.;Cocina las bolas 15 minutos.;Sirve con cilantro.
+Sopa azteca|Sopas|México|soup|40 min|4|Fácil|310|Caldo de tomate y chile con tortilla crujiente.|4 tomates;2 chiles guajillo;1 L de caldo de pollo;Tortillas en tiras;Aguacate y queso fresco;Cebolla y ajo|Licúa tomate, chile, cebolla y ajo.;Fríe la salsa y añade el caldo.;Hierve 15 minutos.;Fríe las tiras de tortilla.;Sirve con aguacate y queso.
+Minestrone|Sopas|Italia|soup|45 min|6|Fácil|240|Sopa de verduras, legumbres y pasta pequeña.|2 zanahorias;2 calabacines;1 lata de alubias;1 taza de pasta corta;1 L de caldo;Tomate triturado;Parmesano|Sofríe zanahoria y apio.;Añade calabacín, tomate y caldo.;Hierve 20 minutos con las alubias.;Agrega la pasta y cocina 10 minutos.;Sirve con parmesano.
+Cazuela de vacuno|Sopas|Chile|soup|90 min|4|Media|430|Caldo con carne, papa, zapallo y choclo.|4 presas de vacuno;4 papas;2 trozos de zapallo;2 choclos;1 taza de arroz;Cilantro|Hierve la carne 40 minutos.;Añade papa, zapallo y choclo.;Incorpora el arroz y cocina 15 minutos.;Sirve con cilantro.
+Sopa de quinua|Sopas|Perú|soup|40 min|4|Fácil|290|Sopa andina nutritiva con quinua y verduras.|1/2 taza de quinua;2 papas;1 zanahoria;1 L de caldo;Queso fresco;Huacatay o perejil|Lava la quinua.;Sofríe ajo y cebolla.;Añade caldo, papa, zanahoria y quinua.;Cocina 25 minutos.;Sirve con queso y hierbas.
+Tarta pascualina|Tartas|Argentina|pie|60 min|8|Media|340|Tarta de acelga con huevos enteros.|2 discos de masa;1 atado de acelga;1 cebolla;Queso cremoso;4 huevos;Nuez moscada|Saltea acelga y cebolla.;Mezcla con queso y nuez moscada.;Rellena la base y haz 4 huecos para los huevos.;Tapa y hornea 40 minutos a 190°C.
+Tarta de Santiago|Tartas|España|pie|55 min|10|Fácil|380|Tarta de almendra con azúcar glas.|250 g de almendra molida;250 g de azúcar;5 huevos;Ralladura de limón;Azúcar glas|Bate huevos con azúcar.;Añade almendra y limón.;Hornea 40 minutos a 180°C.;Enfría y espolvorea azúcar glas.
+Tarta de limón|Tartas|Internacional|pie|60 min|8|Media|330|Base crujiente con crema de limón.|1 base de masa sablée;4 limones;3 huevos;1/2 taza de azúcar;1/2 taza de nata|Hornea la base 15 minutos.;Mezcla zumo, ralladura, huevos, azúcar y nata.;Vierte y hornea 25 minutos a 160°C.;Enfría 2 horas.
+Quiche de verduras|Tartas|Internacional|pie|65 min|6|Fácil|310|Tarta salada de verduras y queso.|1 disco de masa quebrada;1 calabacín;1 cebolla;3 huevos;200 ml de nata;Queso rallado|Hornea la base 10 minutos.;Saltea las verduras.;Bate huevos, nata y queso.;Rellena y hornea 35 minutos a 180°C.
+Tarta de jamón y queso|Tartas|Argentina|pie|50 min|6|Fácil|360|Clásico rápido con relleno cremoso.|2 discos de masa;200 g de jamón;200 g de queso;2 huevos;Crema|Mezcla jamón, queso, huevos y crema.;Rellena la base y tapa.;Pincela con huevo y hornea 30 minutos a 190°C.
+Bowl de pollo con quinoa|Saludable|Internacional|salad|30 min|2|Fácil|520|Alto en proteína, con verduras y grasas buenas.|2 pechugas de pollo;1 taza de quinoa cocida;1 aguacate;Brócoli;Aceite de oliva y limón|Cocina el pollo a la plancha.;Cuece el brócoli al vapor.;Arma el bowl con quinoa, pollo y aguacate.;Aliña con limón.
+Salmón al horno con brócoli|Saludable|Internacional|salad|25 min|2|Fácil|480|Omega 3 y proteína con poca preparación.|2 filetes de salmón;1 brócoli;1 limón;Aceite de oliva;Ajo y sal|Precalienta el horno a 200°C.;Coloca salmón y brócoli en una bandeja.;Aliña con ajo, limón y aceite.;Hornea 15 minutos.
+Batido de avena y plátano|Saludable|Internacional|lemonade|5 min|1|Fácil|320|Ideal antes o después de entrenar.|1 plátano;1/2 taza de avena;1 taza de leche o bebida vegetal;1 cda de mantequilla de maní;Canela|Licúa todo con hielo.;Sirve de inmediato.
+Tortilla de claras con espinacas|Saludable|España|toast|10 min|1|Fácil|180|Muy proteica y ligera.|4 claras;1 puñado de espinacas;Tomate;Sal y pimienta;1 cdta de aceite|Saltea la espinaca.;Vierte las claras.;Cocina 3 minutos por lado.;Sirve con tomate.
+Avena nocturna con frutos rojos|Saludable|Internacional|pancake|5 min|1|Fácil|350|Se prepara la noche anterior.|1/2 taza de avena;1/2 taza de yogur griego;1/2 taza de leche;1 cda de semillas de chía;Frutos rojos|Mezcla avena, yogur, leche y chía.;Refrigera toda la noche.;Sirve con frutos rojos.
+Camote con pollo y ensalada|Saludable|Perú|salad|40 min|2|Fácil|470|Carbohidrato complejo y proteína magra.|2 camotes;2 pechugas;Lechuga y tomate;Limón;Aceite de oliva|Hornea los camotes 35 minutos a 200°C.;Cocina el pollo a la plancha.;Prepara la ensalada.;Sirve todo junto.`;
+NEW_RAW.trim().split('\n').forEach(l=>{ const p=l.split('|'); DATA.push({title:p[0],cat:p[1],country:p[2],icon:p[3],time:p[4],servings:p[5],difficulty:p[6],kcal:+p[7],desc:p[8],ingredients:p[9].split(';'),steps:p[10].split(';')}); });
+const KCAL_RAW = "Sopa de lentejas con comino=280;Tarta de manzana rústica=290;Pan de banana húmedo=260;Limonada de jengibre=70;Hummus casero=150;Curry de garbanzos y espinaca=360;Galletas de avena y pasas=120;Ensalada tibia de garbanzos=310;Panqueques de avena y banana=330;Té helado de frutos rojos=60;Tostadas con palta y huevo pochado=380;Budín de chocolate y almendras=340;Empanadas de carne=290;Milanesa a la napolitana=620;Alfajores de maicena=160;Tacos al pastor=420;Guacamole fresco=130;Pastel tres leches=420;Arepas de queso=310;Bandeja paisa=1100;Buñuelos colombianos=180;Ceviche clásico=240;Lomo saltado=560;Suspiro a la limeña=380;Tortilla de patatas=320;Paella de mariscos=520;Churros con chocolate=380;Pabellón criollo=680;Cachapas con queso=340;Tequeños=160;Empanadas de pino=330;Pastel de choclo=520;Mote con huesillo=230;Encebollado=380;Bolón de verde=420;Locro de papa=350;Hornado=650;Fanesca=520;Colada morada=210;Asado argentino=750;Locro argentino=560;Pozole rojo=420;Tamales de pollo=340;Ajiaco santafereño=520;Papa a la huancaína=320;Anticuchos=290;Gazpacho andaluz=130;Croquetas de jamón=110;Hallacas=450;Completo italiano=480;Pizza margherita=520;Lasaña boloñesa=580;Tiramisú=420;Espaguetis a la carbonara=640;Feijoada=620;Pão de queijo=90;Brigadeiro=70;Canelazo=140;Morocho=260;Jugo de naranjilla=110;Mate argentino=5;Submarino=330;Horchata mexicana=190;Agua de jamaica=60;Champurrado=230;Aguapanela con limón=110;Lulada=150;Chicha morada=100;Pisco sour=190;Emoliente=70;Terremoto=300;Cola de mono=250;Papelón con limón=100;Chicha venezolana=240;Caipirinha=200;Sangría=160;Horchata de chufa=180;Tinto de verano=110;Café espresso=3;Aperol Spritz=170;Chai masala=120;Lassi de mango=190;Té de menta marroquí=40;Pan de yuca=140;Humitas=260;Medialunas=180;Conchas=280;Bolillo mexicano=200;Pan de muerto=310;Pandebono=140;Picarones=240;Pan chuta=220;Marraqueta=180;Sopaipillas=190;Pan de jamón=330;Golfeados=360;Tapioca brasileña=190;Bolo de fubá=240;Pan con tomate=150;Ensaimada=290;Magdalenas=170;Focaccia=230;Ciabatta=190;Naan=260;Chapati=110;Pan pita=165;Patacones=250;Llapingachos=280;Provoleta=310;Choripán=520;Quesadillas=360;Elotes mexicanos=240;Empanadas colombianas=210;Papas rellenas=320;Causa limeña=290;Choritos a la chalaca=140;Machas a la parmesana=210;Coxinha=230;Pastel de feira=250;Patatas bravas=290;Pimientos de Padrón=60;Gambas al ajillo=190;Bruschetta=130;Samosas=260;Pakoras=180;Falafel=280;Baba ganoush=110";
+const KCAL = Object.fromEntries(KCAL_RAW.split(';').map(x=>{const i=x.lastIndexOf('=');return [x.slice(0,i),+x.slice(i+1)];}));
+const KCAL_DEF = {"Comidas principales":450,"Postres":300,"Panadería":220,"Bebidas":120,"Aperitivos":200,"Sopas":350,"Tartas":330,"Saludable":400};
+DATA.forEach(d=>{ if(!d.kcal) d.kcal = KCAL[d.title] || KCAL_DEF[d.cat] || 300; });
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function cleanName(raw){
+  let s = raw.split(/[,(+]/)[0].trim();
+  if(/^\d/.test(s)){ s = s.includes(' de ') ? s.split(' de ').slice(1).join(' de ') : s.replace(/^[\d\/.,]+\s*/,''); }
+  return s.length>34 ? s.slice(0,32)+'…' : s;
+}
+function ingHits(d, re){
+  const out = [];
+  d._ing.forEach(o=>{ if(re.test(o.n)) out.push(cleanName(o.raw)); });
+  return [...new Set(out)].slice(0,4);
+}
+
+const RX = {
+  alcohol: /aguardiente|pisco|\bvino\b|cerveza|cachaca|prosecco|aperol|oporto|licor/,
+  fry: /\bfrie\w*|\bfreir\b|\bfrit[oa]s?\b|aceite abundante|aceite para freir/,
+  sugar: /azucar|\bmiel\b|leche condensada|dulce de leche|papelon|panela|chancaca|piloncillo|almibar|jarabe|helado|granadina|mascabo|granas|manjar|chocolate|cacao|gaseosa/,
+  salt: /jamon|panceta|tocino|chorizo|morcilla|bacalao|salsa de soja|aceituna|alcaparra|\bfeta\b|parmesano|pecorino|cotija|queso costeno|queso de mano|queso blanco|queso oaxaca|provoleta|chicharron|vienesa|sal gruesa|chucrut|mayonesa|encurtido/,
+  chol: /manteca|mantequilla|cerdo|chicharron|panceta|tocino|crema de leche|yema|chorizo|morcilla|costillar|costilla|\bqueso|leche condensada|mascarpone|mayonesa|pierna|falda|corazon de res|carne picada|carne molida/,
+  gastro: /\baji\b|\bchiles?\b|guindilla|picante|limon|\blimas?\b|naranj|tomate|vinagre|\bcafe\b|espresso|chocolate|cacao|curry|\bpina\b|\bmoras?\b|lulo|maracuya|jamaica|gaseosa|\bsoda\b|\bte (negro|verde)|saquitos de te|aguardiente|pisco|\bvino\b|cerveza|cachaca|prosecco|aperol|oporto|licor/,
+  gluten: /masa (quebrada|para|de empanada)|tapas|discos? de masa|tiras de masa|laminas de lasana|espagueti|trigo|soletilla|galleta|cerveza|salsa de soja|bechamel|pan rallado|\bpanes?\b|\bpan\b|harina(?! de maiz| de garbanzo| precocida)|avena|cebada|bizcocho|tortillas? de harina|\bpita\b/,
+  lactose: /leche(?! de coco)|\bqueso|mantequilla|crema de leche|yogur|mascarpone|helado|mozzarella|parmesano|pecorino|\bfeta\b|cotija|oaxaca|bechamel|provoleta|dulce de leche|manjar|requeson/,
+  seafood: /pescado|albacora|atun|marisco|choritos?|machas?|gambas?|camaron|langostino|bacalao|mejillon|calamar|anchoa/,
+  nuts: /\bmani\b|almendra|\bnuez\b(?! moscada)|nueces|avellana|pistacho|tahini|ajonjoli|sesamo/,
+  purine: /albacora|atun|marisco|choritos?|machas?|gambas?|bacalao|corazon de res|\bcarne|cerdo|costillar|costilla|cordero|chorizo|morcilla|tocino|panceta|jamon|lomo|falda|pierna|pescado|vienesa|chicharron|higado/,
+  caffeine: /\bte (negro|verde)|saquitos de te|\bcafe\b|espresso|chai|yerba mate/,
+  legumes: /lentej|garbanz|frijol|poroto|caraota|frejol|habas|arvejas/,
+  renal: /platano|banan|\bpapas?\b|tomate|aguacate|palta|espinaca|lentej|garbanz|frijol|poroto|caraota|frejol|habas|arvejas|\bqueso|jamon|panceta|tocino|chorizo|morcilla|aceituna|salsa de soja|chocolate|cacao|naranj|\bcoco\b|leche de coco|\bmote\b|yuca|camote|\bleche|yogur|mascarpone|nuez|nueces|almendra|\bmani\b|tahini|avena|marisco|pescado|bacalao|albacora|atun/
+};
+
+const COND = [
+  { id:'diabetes', emoji:'🩸', name:'Diabetes', short:'Diabetes',
+    avoidWhy:'Tiene azúcares añadidos que pueden subir la glucosa.',
+    swap:'Reduce el azúcar a la mitad o usa canela o vainilla (la fruta madura también aporta azúcar, úsala con moderación); sirve porciones pequeñas y acompáñalo con proteína o fibra. Consulta a tu médico sobre edulcorantes.',
+    helpWhy:'Su fibra (legumbres, verduras) puede ayudar a que el azúcar en sangre suba más despacio.',
+    prefer:'legumbres, verduras, pescado, avena, aguacate', limit:'azúcar, miel, leche condensada, jugos y harinas refinadas',
+    avoidFn:d=>ingHits(d,RX.sugar),
+    helpFn:d=>ingHits(d,/lentej|garbanz|frijol|poroto|caraota|frejol|habas|arvejas|espinaca|pepino|berenjena|pescado|albacora|atun|aguacate|palta|zanahoria|avena/) },
+  { id:'hta', emoji:'❤️', name:'Hipertensión (presión alta)', short:'Presión alta',
+    avoidWhy:'Aporta mucha sal o sodio, que puede subir la presión.',
+    swap:'Usa menos sal y realza el sabor con limón, ajo, cebolla, hierbas y especias; elige quesos bajos en sal y enjuaga aceitunas o alcaparras.',
+    helpWhy:'Aporta potasio, magnesio y fibra, y se puede preparar con poca sal (si tienes problemas de riñón, consulta a tu médico sobre el potasio).',
+    prefer:'legumbres, verduras, frutas, aguacate, pescado', limit:'sal, embutidos, quesos curados, aceitunas y salsa de soja',
+    avoidFn:d=>ingHits(d,RX.salt),
+    helpFn:d=>ingHits(d,/lentej|garbanz|frijol|poroto|caraota|frejol|habas|aguacate|palta|espinaca|avena|banan|platano|jamaica|pepino|tomate|zanahoria|zapallo|pescado|albacora|atun|manzana|frutos rojos|\bmora|fresa|naranjilla|hierbaluisa/) },
+  { id:'colesterol', emoji:'🫀', name:'Colesterol alto', short:'Colesterol',
+    avoidWhy:'Es rica en grasa saturada o lleva frituras, que pueden elevar el colesterol.',
+    swap:'Cambia la manteca por aceite de oliva, hornea en lugar de freír, usa cortes magros y quesos bajos en grasa.',
+    helpWhy:'Aporta fibra soluble o grasas saludables que pueden ayudar a cuidar el colesterol.',
+    prefer:'avena, legumbres, pescado, aceite de oliva, frutas', limit:'frituras, manteca, embutidos, carnes grasas y quesos',
+    avoidFn:d=>{ const h=ingHits(d,RX.chol); if(RX.fry.test(d._all)) h.push('fritura'); return [...new Set(h)].slice(0,4); },
+    helpFn:d=>ingHits(d,/avena|lentej|garbanz|frijol|poroto|caraota|frejol|habas|arvejas|aguacate|palta|pescado|albacora|atun|aceite de oliva|manzana|berenjena|almendra|linaza|cebada|espinaca|zanahoria|pepino/) },
+  { id:'gastritis', emoji:'🔥', name:'Gastritis o reflujo', short:'Gastritis',
+    avoidWhy:'Puede irritar el estómago (picante, ácidos, café, alcohol o fritura).',
+    swap:'Reduce el ají, los cítricos y el tomate; prefiere cocción al vapor, hervida o al horno, come porciones pequeñas y no te acuestes justo después.',
+    helpWhy:'Lleva ingredientes suaves y poco irritantes, que suelen tolerarse mejor.',
+    prefer:'avena, arroz, papa, zapallo, plátano, manzana cocida', limit:'ají, cítricos, tomate, café, alcohol y frituras',
+    avoidFn:d=>{ const h=ingHits(d,RX.gastro); if(RX.fry.test(d._all)) h.push('fritura'); return [...new Set(h)].slice(0,4); },
+    helpFn:d=>ingHits(d,/avena|banan|platano maduro|\bpapas?\b|zapallo|arroz|yuca|choclo|zambo|manzana|zanahoria|pollo/) },
+  { id:'celiaquia', emoji:'🌾', name:'Celiaquía (sin gluten)', short:'Celiaquía',
+    avoidWhy:'Contiene o puede contener gluten.',
+    swap:'Cámbialo por harina de maíz, arroz o una mezcla sin TACC certificada; revisa que la salsa de soja, el caldo y la avena sean sin gluten.',
+    prefer:'maíz, arroz, yuca, papa, legumbres', limit:'trigo, cebada, centeno, pan, pasta, galletas y cerveza (busca el sello sin TACC)',
+    avoidFn:d=>ingHits(d,RX.gluten) },
+  { id:'lactosa', emoji:'🥛', name:'Intolerancia a la lactosa', short:'Lactosa',
+    avoidWhy:'Lleva leche o derivados con lactosa.',
+    swap:'Usa leche deslactosada o bebida vegetal, quesos sin lactosa y aceite en lugar de mantequilla.',
+    prefer:'platos con aceite en vez de mantequilla, bebidas vegetales', limit:'leche, queso, crema, helado y mantequilla',
+    avoidFn:d=>ingHits(d,RX.lactose) },
+  { id:'mariscos', emoji:'🦐', name:'Alergia a pescado y mariscos', short:'Pescado/mariscos',
+    avoidWhy:'Lleva pescado o mariscos.',
+    swap:'Omite el pescado o marisco y sustitúyelo por pollo, hongos o legumbres; evita la contaminación cruzada de utensilios y aceite.',
+    prefer:'carnes, legumbres, huevo, verduras', limit:'pescado, mariscos y caldos de pescado',
+    avoidFn:d=>ingHits(d,RX.seafood) },
+  { id:'frutossecos', emoji:'🥜', name:'Alergia a frutos secos y maní', short:'Frutos secos',
+    avoidWhy:'Lleva frutos secos, maní o semillas como el sésamo (tahini).',
+    swap:'Omite el maní, las nueces, las almendras o el tahini y revisa siempre las etiquetas de los productos envasados.',
+    prefer:'recetas sin maní, nueces ni tahini', limit:'maní, almendras, nueces, tahini (revisa etiquetas)',
+    avoidFn:d=>ingHits(d,RX.nuts) },
+  { id:'gota', emoji:'🦶', name:'Gota (ácido úrico alto)', short:'Gota',
+    avoidWhy:'Es alta en purinas (carnes, mariscos, alcohol), que elevan el ácido úrico.',
+    swap:'Cambia la carne roja o los mariscos por huevo, lácteos bajos en grasa o pocas legumbres; evita el alcohol y bebe mucha agua.',
+    helpWhy:'Es baja en purinas y/o aporta vitamina C e hidratación, algo que suele recomendarse.',
+    prefer:'agua, frutas rojas, cítricos, verduras, lácteos bajos en grasa', limit:'carnes rojas, mariscos, pescados azules, vísceras y alcohol',
+    avoidFn:d=>[...new Set([...ingHits(d,RX.purine),...ingHits(d,RX.alcohol)])].slice(0,4),
+    helpFn:d=>ingHits(d,/limon|frutos rojos|\bmora|fresa|manzana|pepino|jamaica|arroz|\bpapas?\b|zapallo|zanahoria|choclo|yogur|tomate|pina|naranj/) },
+  { id:'embarazo', emoji:'🤰', name:'Embarazo', short:'Embarazo',
+    avoidWhy:'Tiene ingredientes que conviene evitar o modificar durante el embarazo.',
+    swap:'Cocina bien huevos, pescado y carnes; usa quesos pasteurizados, omite el alcohol y modera la cafeína (alrededor de 200 mg al día como máximo).',
+    helpWhy:'Aporta hierro, folato y fibra; consúmela siempre bien cocida.',
+    prefer:'legumbres, verduras, frutas, huevo bien cocido, lácteos pasteurizados', limit:'alcohol, huevo o pescado crudo, atún/albacora y exceso de cafeína',
+    avoidFn:d=>{
+      const o=[...ingHits(d,RX.alcohol),...ingHits(d,/albacora|atun/)];
+      if(/ceviche|tiramisu|suspiro|pisco sour|carbonara/.test(d._t)) o.push('preparación cruda o poco cocida');
+      if(/yema blanda|pochad/.test(d._all)) o.push('huevo con yema líquida');
+      ingHits(d,RX.caffeine).forEach(x=>o.push(x+' (cafeína)'));
+      return [...new Set(o)].slice(0,4);
+    },
+    helpFn:d=>ingHits(d,/lentej|espinaca|garbanz|frijol|poroto|caraota|frejol|habas|aguacate|palta|avena|zapallo|choclo/) },
+  { id:'anemia', emoji:'🩹', name:'Anemia', short:'Anemia',
+    avoidWhy:'El té, el café y el mate reducen la absorción del hierro.',
+    swap:'Toma té, café o mate 1–2 horas lejos de las comidas con hierro y acompaña con una fuente de vitamina C (limón, naranja).',
+    helpWhy:'Aporta hierro; acompáñala con limón o naranja para absorberlo mejor.',
+    prefer:'lentejas, frijoles, espinaca, carne, huevo, cítricos', limit:'té, café y mate junto a las comidas',
+    avoidFn:d=>ingHits(d,RX.caffeine),
+    helpFn:d=>ingHits(d,/lentej|espinaca|garbanz|frijol|poroto|caraota|frejol|habas|corazon de res|morcilla|\bcarne|falda|mejillon|choritos|machas|huevo|pescado|albacora|atun|bacalao|marisco|gambas|arvejas/) },
+  { id:'renal', emoji:'🫘', name:'Enfermedad renal', short:'Riñón',
+    avoidWhy:'Es alta en potasio, fósforo o sodio, que suelen limitarse en enfermedad renal.',
+    swap:'Pide a tu nutricionista renal las porciones; el potasio de papas y verduras baja si las pelas, cortas y cueces en doble agua. Modera sal y lácteos.',
+    helpWhy:'Es relativamente baja en potasio y fósforo; aun así ajusta las porciones con tu nutricionista.',
+    prefer:'arroz, manzana, pepino, pimiento, cebolla, ajo', limit:'plátano, papa, tomate, aguacate, legumbres, lácteos y embutidos (según tu etapa)',
+    avoidFn:d=>ingHits(d,RX.renal),
+    helpFn:d=>ingHits(d,/arroz|manzana|pepino|pimiento|limon|jamaica|fresa|frutos rojos|cebolla|\bajo\b/) }
+];
+const COND_BY_ID = Object.fromEntries(COND.map(c=>[c.id,c]));
+
+function buildTips(d){
+  const t=[], all=d._all;
+  const ing = re => d._ing.some(o=>re.test(o.n));
+  if(RX.fry.test(all)) t.push('Para una versión más liviana, hornéalo o hazlo en freidora de aire; si lo fríes, usa aceite bien caliente y escúrrelo sobre papel absorbente.');
+  if(ing(RX.sugar)) t.push('Puedes bajar el azúcar a la mitad: la canela, la vainilla o la fruta madura dan dulzor. Sírvelo en porciones pequeñas.');
+  if(ing(RX.legumes)) t.push('Remoja las legumbres la noche anterior y tira el agua del remojo: se digieren mejor. Con arroz forman una proteína completa.');
+  if(ing(RX.salt)) t.push('Prueba antes de salar: ingredientes como jamón, queso o aceitunas ya aportan mucha sal.');
+  if(ing(RX.alcohol)) t.push('Disfrútalo con moderación y nunca si vas a conducir. Hay versión sin alcohol: cambia el licor por jugo, soda o té frío.');
+  if(/ceviche/.test(d._t)) t.push('Usa pescado muy fresco de un proveedor de confianza, mantenlo refrigerado y consúmelo el mismo día.');
+  if(/yema blanda|pochad/.test(all)) t.push('Si cocinas para niños, embarazadas o personas mayores, cocina el huevo por completo.');
+  if(d.cat==='Comidas principales' && ing(/\bcarne|cerdo|costillar|costilla|falda|lomo|pierna/)) t.push('Elige cortes magros y retira la grasa visible antes de cocinar.');
+  if(/sopa|locro|encebollado|ajiaco|fanesca|pozole|caldo/.test(d._t)) t.push('Las sopas hidratan y sacian; acompáñalas con una ensalada fresca para sumar vitaminas.');
+  if(d.cat==='Panadería' || d.cat==='Postres') t.push('Acompáñalo con proteína o fibra (huevo, queso, fruta) para que la glucosa suba más lento.');
+  if(d.cat==='Comidas principales' && !ing(/ensalada|pepino|lechuga/)) t.push('Complétalo con una ensalada o verduras al vapor para equilibrar el plato.');
+  if(d.cat==='Bebidas' && !ing(RX.alcohol)) t.push('Sírvela recién hecha o guárdala tapada en la nevera hasta 2 días.');
+  if(d.cat!=='Bebidas' && ing(/pollo|carne|pescado|mariscos|arroz|cerdo|huevo/)) t.push('Refrigera las sobras dentro de las 2 horas siguientes y consúmelas en un máximo de 3 días.');
+  if(ing(/\bqueso|jamon|chorizo|panceta/)) t.push('Si estás embarazada, usa queso pasteurizado y cocina bien los embutidos.');
+  t.push('Come despacio y en porciones moderadas: ayuda a la digestión y a sentirte satisfecho.');
+  return t.slice(0,4);
+}
+
+function analyze(d){
+  const avoid=[], help=[];
+  COND.forEach(c=>{
+    const a=c.avoidFn(d);
+    if(a.length) avoid.push({id:c.id,t:a});
+    else if(c.helpFn){ const h=c.helpFn(d); if(h.length) help.push({id:c.id,t:h}); }
+  });
+  return {avoid, help, tips:buildTips(d)};
+}
+DATA.forEach(d=>{
+  d._ing = d.ingredients.map(i=>({raw:i, n:norm(i).replace(/masa harina/g,'maiz masa')}));
+  d._t = norm(d.title);
+  d._all = norm(d.title+' '+d.ingredients.join(' ')+' '+d.steps.join(' ')).replace(/masa harina/g,'maiz masa');
+  d._h = analyze(d);
+});
+function catMeta(cat){ return CATS[cat] || {color:"var(--verde)", bg:"var(--verde-bg)"}; }
+function slug(title){ return title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+/* ---------------- FOTOS CURADAS DE PLATILLOS ---------------- */
+const WIKI = {
+  "Empanadas de carne":"Empanada",
+  "Milanesa a la napolitana":"Milanesa a la napolitana",
+  "Alfajores de maicena":"Alfajor",
+  "Tacos al pastor":"Tacos al pastor",
+  "Guacamole fresco":"Guacamole",
+  "Pastel tres leches":"Pastel de tres leches",
+  "Arepas de queso":"Arepa",
+  "Bandeja paisa":"Bandeja paisa",
+  "Buñuelos colombianos":"Buñuelo",
+  "Ceviche clásico":"Ceviche",
+  "Lomo saltado":"Lomo saltado",
+  "Suspiro a la limeña":"Suspiro a la limeña",
+  "Tortilla de patatas":"Tortilla de patatas",
+  "Paella de mariscos":"Paella",
+  "Churros con chocolate":"Churro",
+  "Pabellón criollo":"Pabellón criollo",
+  "Cachapas con queso":"en:Cachapa",
+  "Tequeños":"Tequeño",
+  "Empanadas de pino":"Empanada de pino",
+  "Pastel de choclo":"Pastel de choclo",
+  "Mote con huesillo":"Mote con huesillo",
+  "Hummus casero":"Hummus",
+  "Tarta de manzana rústica":"Tarta de manzana",
+  "Pan de banana húmedo":"Pan de plátano",
+  "Panqueques de avena y banana":"Panqueque",
+  "Tostadas con palta y huevo pochado":"en:Avocado toast",
+  "Budín de chocolate y almendras":"Pastel de chocolate",
+  "Curry de garbanzos y espinaca":"en:Palak paneer",
+  "Sopa de lentejas con comino":"Sopa de lentejas",
+  "Ensalada tibia de garbanzos":"en:Chickpea salad",
+  "Limonada de jengibre":"Limonada",
+  "Té helado de frutos rojos":"en:Iced tea",
+  "Galletas de avena y pasas":"en:Oatmeal raisin cookie"
+};
+
+const WIKI_FIX = {
+  "Arroz con leche colombiano":"Arroz con leche",
+  "Quesillo venezolano":"Quesillo venezolano",
+  "Leche asada":"Leche asada",
+  "Espumilla":"Espumilla",
+  "Pudim de leite":"en:Pudim",
+  "Flan napolitano":"Flan",
+  "Flan con dulce de leche":"Flan",
+  "Crema catalana":"Crema catalana",
+  "Panna cotta":"Panna cotta",
+  "Mazamorra morada":"Mazamorra morada",
+  "Mhalabiye":"en:Muhallebi",
+  "Kheer":"en:Kheer",
+  "Sancocho de gallina":"Sancocho",
+  "Caldo de bolas de verde":"Bolas de verde",
+  "Sopa azteca":"Sopa de tortilla",
+  "Minestrone":"Minestrone",
+  "Cazuela de vacuno":"en:Cazuela",
+  "Sopa de quinua":null,
+  "Tarta pascualina":"Pascualina",
+  "Tarta de Santiago":"Tarta de Santiago",
+  "Tarta de limón":"en:Lemon tart",
+  "Quiche de verduras":"Quiche",
+  "Tarta de jamón y queso":null,
+  "Bowl de pollo con quinoa":null,
+  "Salmón al horno con brócoli":null,
+  "Batido de avena y plátano":"en:Smoothie",
+  "Tortilla de claras con espinacas":null,
+  "Avena nocturna con frutos rojos":"en:Overnight oats",
+  "Camote con pollo y ensalada":null,
+  "Patacones":"en:Tostones",
+  "Cachapas con queso":"en:Cachapa",
+  "Café espresso":"en:Espresso",
+  "Chai masala":"en:Masala chai",
+  "Mate argentino":"Mate (infusión)",
+  "Horchata mexicana":"Horchata",
+  "Agua de jamaica":"Agua de jamaica",
+  "Aguapanela con limón":"Aguapanela",
+  "Chicha morada":"Chicha morada",
+  "Pisco sour":"Pisco sour",
+  "Caipirinha":"Caipirinha",
+  "Sangría":"Sangría",
+  "Horchata de chufa":"Horchata de chufa",
+  "Aperol Spritz":"en:Aperol Spritz",
+  "Lassi de mango":"en:Mango lassi",
+  "Té de menta marroquí":"en:Maghrebi mint tea",
+  "Medialunas":"Medialuna (pastelería)",
+  "Conchas":"Concha (pan)",
+  "Pan de muerto":"Pan de muerto",
+  "Picarones":"Picarones",
+  "Sopaipillas":"Sopaipilla",
+  "Pan de jamón":"Pan de jamón",
+  "Golfeados":"Golfeado",
+  "Tapioca brasileña":"en:Tapioca",
+  "Pan con tomate":"Pan con tomate",
+  "Ensaimada":"Ensaimada",
+  "Magdalenas":"Magdalena (repostería)",
+  "Focaccia":"Focaccia",
+  "Ciabatta":"Ciabatta",
+  "Naan":"en:Naan",
+  "Chapati":"en:Chapati",
+  "Pan pita":"en:Pita",
+  "Llapingachos":"Llapingachos",
+  "Provoleta":"Provoleta",
+  "Choripán":"Choripán",
+  "Quesadillas":"Quesadilla",
+  "Empanadas colombianas":"Empanada",
+  "Papas rellenas":"Papa rellena",
+  "Causa limeña":"Causa limeña",
+  "Coxinha":"Coxinha",
+  "Patatas bravas":"Patatas bravas",
+  "Pimientos de Padrón":"Pimientos de Padrón",
+  "Gambas al ajillo":"Gambas al ajillo",
+  "Bruschetta":"Bruschetta",
+  "Samosas":"Samosa",
+  "Pakoras":"Pakora",
+  "Falafel":"Falafel",
+  "Baba ganoush":"en:Baba ghanoush"
+};
+
+const wikiImages = {};
+function wikiTerm(d){ return (d.title in WIKI_FIX) ? WIKI_FIX[d.title] : (d.wiki || WIKI[d.title] || null); }
+
+const BAD_IMG_RE = /\.(svg|gif|tiff?|webp)|diagram|logo|flag|coat_of_arms|escudo|mapa|map|portrait|headshot|author|chef|politician|president|king|queen|saint|church|cathedral|building|street|stamp|book_cover|flag_of/i;
+function okThumb(u){ return !!u && /^https?:\/\//i.test(u) && !BAD_IMG_RE.test(u); }
+
+async function fetchWikiThumb(term){
+  if(!term) return null;
+  const onlyEn = term.startsWith('en:');
+  const clean = onlyEn ? term.slice(3) : term;
+  for(const lang of (onlyEn ? ['en'] : ['es','en'])){
+    const url = 'https://'+lang+'.wikipedia.org/w/api.php?action=query&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*&titles=' + encodeURIComponent(clean);
+    try{
+      const r = await fetch(url);
+      if(!r.ok) continue;
+      const j = await r.json();
+      const pages = j.query && j.query.pages;
+      if(pages){
+        for(const pg of Object.values(pages)){
+          if(pg && pg.thumbnail && okThumb(pg.thumbnail.source)) return pg.thumbnail.source;
+        }
+      }
+    }catch(e){}
+  }
+  return null;
+}
+const IDB = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{ if(this.db) return res(this.db); try{ const r=indexedDB.open("recetario-fotos",1); r.onupgradeneeded=()=>r.result.createObjectStore("imgs"); r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); },
+  async all(){ const db=await this.open(); return new Promise((res,rej)=>{ const out={}; const rq=db.transaction("imgs","readonly").objectStore("imgs").openCursor(); rq.onsuccess=()=>{ const c=rq.result; if(c){ out[c.key]=c.value; c.continue(); } else res(out); }; rq.onerror=()=>rej(rq.error); }); },
+  async set(k,v){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction("imgs","readwrite"); tx.objectStore("imgs").put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); },
+  async del(k){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction("imgs","readwrite"); tx.objectStore("imgs").delete(k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+};
+let currentOpen = null;
+async function loadCustomImages(){
+  try{ Object.assign(customImages, await IDB.all()); }catch(e){}
+  try{
+    if(window.storage && window.storage.list){
+      const listRes = await window.storage.list("img:", false);
+      if(listRes && listRes.keys) await Promise.allSettled(listRes.keys.map(async k=>{ try{ const r=await window.storage.get(k,false); const id=k.replace("img:",""); if(r&&r.value&&!customImages[id]) customImages[id]=r.value; }catch(e){} }));
+    }
+  }catch(e){}
+}
+
+function fileToResizedDataURL(file, maxW=900){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function refreshAfterPhoto(){
+  render();
+  if(currentOpen && panel.classList.contains("open")) openPanel(currentOpen);
+}
+const DIFFICULTY_RANK = {"Fácil":0, "Media":1, "Difícil":2};
+function parseMinutes(t){
+  const s=norm(String(t||''));
+  const h=(s.match(/(\d+)\s*(?:h|hora)/)||[])[1];
+  const m=(s.match(/(\d+)\s*(?:min|minuto)/)||[])[1];
+  if(h||m) return (Number(h)||0)*60+(Number(m)||0);
+  return Number((s.match(/\d+/)||[])[0])||9999;
+}
+function parseServings(s){ return parseInt(s); }
+const ING_DEFS = [["Arroz","arroz"],["Pollo","pollo|pechuga|gallina"],["Carne de res","\\bres\\b|carne|vacuno|bife|lomo"],["Cerdo y embutidos","cerdo|chancho|jamon|tocino|panceta|chorizo"],["Pescado y mariscos","pescado|salmon|camaron|gamba|marisco|choro|macha|atun|corvina|merluza"],["Huevo","huevo|clara|yema"],["Leche","\\bleche"],["Queso","queso|parmesano|mozzarella|provolone|provoleta"],["Nata o crema","\\bnata|\\bcrema"],["Yogur","yogur"],["Mantequilla","mantequilla|manteca"],["Harina y maicena","harina|maicena"],["Azúcar y panela","azucar|panela|papelon|piloncillo"],["Miel","\\bmiel"],["Aceite de oliva","aceite de oliva"],["Cebolla","cebolla|cebollin"],["Ajo","\\bajo\\b|ajos"],["Tomate","tomate|jitomate"],["Papa","\\bpapa|patata"],["Camote","camote|batata"],["Yuca","yuca|mandioca|tapioca"],["Plátano y banana","platano|banana|\\bplatan"],["Maíz y choclo","maiz|choclo|elote|mazorca|polenta"],["Limón","limon|\\blima\\b"],["Naranja","naranja"],["Mango","mango"],["Frutos rojos","frutos rojos|fresa|\\bmora|frambuesa|arandano"],["Coco","\\bcoco"],["Chocolate y cacao","chocolate|cacao"],["Canela","canela"],["Vainilla","vainilla"],["Avena","avena"],["Quinoa","quinua|quinoa"],["Garbanzos","garbanzo"],["Lentejas","lenteja"],["Frijoles y alubias","frijol|alubia|poroto|judia|habichuela"],["Aguacate","aguacate|palta"],["Zanahoria","zanahoria"],["Espinaca y acelga","espinaca|acelga"],["Brócoli","brocoli"],["Calabacín y zapallo","calabacin|zapallo|calabaza"],["Chile y ají","chile|\\baji\\b|pimiento|pimenton|jalapeno"],["Cilantro","cilantro|culantro"],["Perejil","perejil"],["Comino","comino"],["Jengibre","jengibre"],["Menta y albahaca","menta|hierbabuena|albahaca"],["Maní y frutos secos","\\bmani\\b|nuez|nueces|almendra|pistacho|cacahuate"],["Pan y tortillas","\\bpan\\b|tortilla|galleta"],["Pasta","espagueti|pasta|lasana|fideos|macarron"],["Café","\\bcafe\\b"],["Licor y vino","pisco|\\bron\\b|vino|cerveza|aguardiente|cachaca|vodka|tequila|aperol|prosecco"]].map(([name,src])=>({name, re:new RegExp(src)}));
+function ingLines(d){ return d._ingN || (d._ingN = (d.ingredients||[]).map(norm)); }
+async function batchThumbs(terms){
+  if(!terms.length) return;
+  const url = "https://es.wikipedia.org/w/api.php?action=query&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*&titles=" + encodeURIComponent(terms.join("|"));
+  try{
+    const r = await fetch(url);
+    if(!r.ok) return;
+    const q = (await r.json()).query || {};
+    const map = {}; (q.normalized || []).forEach(n => map[n.from] = n.to);
+    const red = {}; (q.redirects || []).forEach(n => red[n.from] = n.to);
+    const byTitle = {};
+    Object.values(q.pages || {}).forEach(p=>{
+      if(p.thumbnail && okThumb(p.thumbnail.source)) byTitle[p.title] = p.thumbnail.source;
+    });
+    terms.forEach(t=>{
+      let n = map[t] || t;
+      n = red[n] || n;
+      if(byTitle[n]) wikiCache[t] = byTitle[n];
+    });
+  }catch(e){}
+}
+
+/* ================= APP ================= */
+const $=s=>document.querySelector(s);
+const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let favs=new Set(LS.get('recetarioFavs',[]));
+let plan=LS.get('recetario_plan_app',{});
+let checks=LS.get('recetario_checks_app',{});
+let custom=LS.get('recetario_custom_v3',[]); if(!Array.isArray(custom)) custom=[];
+let customImages={};
+const st={screen:'recetas',q:'',cat:'Todas',country:'Todos',ings:[],health:'',hmode:'safe',sort:'az'};
+const BYID={};
+function prepareCustom(d){
+  d._ing=(d.ingredients||[]).map(i=>({raw:i,n:norm(i)}));
+  d._t=norm(d.title); d._all=norm(d.title+' '+(d.ingredients||[]).join(' ')+' '+(d.steps||[]).join(' '));
+  d._h={avoid:[],help:[],tips:['Comprueba la frescura de los ingredientes y cocina completamente los alimentos que lo requieran.']};
+  d.kcal=d.kcal||'—'; d.wiki=d.wiki||d.title; d.icon=d.icon||'soup'; d.desc=d.desc||'';
+}
+custom.forEach(d=>{ if(!DATA.some(x=>x.title===d.title)){ prepareCustom(d); DATA.push(d);} });
+DATA.forEach(d=>{ BYID[slug(d.title)]=d; });
+const byTitle=t=>DATA.find(d=>d.title===t);
+
+/* ---- capas y botón atrás ---- */
+const layers=[];
+function pushLayer(fn){ layers.push(fn); try{history.pushState({l:layers.length},'')}catch(e){} }
+function popLayer(){ if(layers.length) history.back(); }
+function closeAll(){ const n=layers.length; while(layers.length){ try{layers.pop()()}catch(e){} } if(n) try{history.go(-n)}catch(e){} }
+window.addEventListener('popstate',()=>{ const fn=layers.pop(); if(fn) fn(); });
+
+/* ---- utilidades de UI ---- */
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2400); }
+function thumb(d){
+  const id=slug(d.title), src=customImages[id]||wikiImages[id];
+  return `<div class="thumb" style="--bg-t:${catMeta(d.cat).bg}">${ICONS[d.icon]||ICONS.soup}${src?`<img src="${src}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+}
+function card(d){
+  const id=slug(d.title), m=catMeta(d.cat), on=favs.has(id);
+  const warn=st.health && d._h.avoid.some(a=>a.id===st.health);
+  return `<article class="rcard" data-open="${id}" style="--c:${m.color}">${thumb(d)}<button class="heart ${on?'on':''}" data-fav="${id}" aria-label="Favorito">${on?'♥':'♡'}</button><div class="rbody"><small>${esc(d.country)} · ${esc(d.cat)}</small><h3>${esc(d.title)}</h3><div class="rmeta"><span>⏱ ${esc(d.time)}</span><span>🔥 ${esc(d.kcal)}${typeof d.kcal==='number'?' kcal':''}</span></div>${warn?'<span class="pill warn">⚠ Precaución</span>':''}</div></article>`;
+}
+function miniThumb(d){ return `<div class="dmini">${thumb(d)}</div>`; }
+
+/* ---- filtrado ---- */
+function getFiltered(){
+  const q=norm(st.q.trim());
+  const hc=st.health&&COND_BY_ID[st.health];
+  let items=DATA.filter(d=>{
+    if(st.cat!=='Todas'&&d.cat!==st.cat) return false;
+    if(st.country!=='Todos'&&d.country!==st.country) return false;
+    if(q && !norm(d.title+' '+d.country+' '+d.cat+' '+(d.desc||'')+' '+d.ingredients.join(' ')).includes(q)) return false;
+    if(st.ings.length && !st.ings.every(n=>{const g=ING_DEFS.find(x=>x.name===n);return g&&ingLines(d).some(l=>g.re.test(l));})) return false;
+    if(hc){
+      const av=d._h.avoid.some(a=>a.id===hc.id);
+      if(av && st.hmode!=='all') return false;
+      if(st.hmode==='help' && hc.helpFn && !d._h.help.some(h=>h.id===hc.id)) return false;
+    }
+    return true;
+  });
+  const cmp={za:(a,b)=>b.title.localeCompare(a.title),rapidas:(a,b)=>parseMinutes(a.time)-parseMinutes(b.time),lentas:(a,b)=>parseMinutes(b.time)-parseMinutes(a.time),facil:(a,b)=>DIFFICULTY_RANK[a.difficulty]-DIFFICULTY_RANK[b.difficulty],porciones:(a,b)=>parseServings(b.servings)-parseServings(a.servings)}[st.sort]||((a,b)=>a.title.localeCompare(b.title));
+  items.sort(cmp);
+  if(hc){ const r=d=>d._h.avoid.some(a=>a.id===hc.id)?2:(d._h.help.some(h=>h.id===hc.id)?0:1); items.sort((a,b)=>r(a)-r(b)); }
+  return items;
+}
+const filterCount=()=>(st.country!=='Todos'?1:0)+st.ings.length+(st.health?1:0);
+function clearFilters(){ st.country='Todos'; st.ings=[]; st.health=''; st.hmode='safe'; st.sort='az'; }
+
+/* ---- pantalla RECETAS ---- */
+function buildRecetas(){
+  $('#s-recetas').innerHTML=`<div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="q" type="search" placeholder="Buscar un plato, país o ingrediente…" autocomplete="off"></div>
+  <div class="chiprow" id="catRow"></div><div id="afRow"></div><div class="count mono" id="cnt"></div><div class="grid" id="grid"></div>`;
+  $('#q').addEventListener('input',e=>{ st.q=e.target.value; refreshRecetas(); });
+  refreshRecetas();
+}
+function refreshRecetas(){
+  if(!$('#grid')) return;
+  $('#catRow').innerHTML=['Todas',...Object.keys(CATS)].map(c=>`<button class="chip ${st.cat===c?'on':''}" style="--ca:${c==='Todas'?'var(--ink)':catMeta(c).color}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  const hc=st.health&&COND_BY_ID[st.health];
+  const chips=[]; if(st.country!=='Todos') chips.push(`<button class="afchip" data-rm="country">${esc(st.country)} ✕</button>`);
+  st.ings.forEach((n,i)=>chips.push(`<button class="afchip" data-rm="ing" data-i="${i}">${esc(n)} ✕</button>`));
+  if(hc) chips.push(`<button class="afchip" data-rm="health">${hc.emoji} ${esc(hc.short)} ✕</button>`);
+  $('#afRow').innerHTML=chips.length?`<div class="afrow">${chips.join('')}<button class="aflink" data-act="editf">Editar</button><button class="aflink" data-act="clearf">Limpiar</button></div>`:'';
+  const items=getFiltered();
+  $('#cnt').textContent=`${items.length} receta${items.length===1?'':'s'}`+(hc?` · pensadas para ${hc.short.toLowerCase()}`:'');
+  $('#grid').innerHTML=items.length?items.map(card).join(''):`<div class="empty" style="grid-column:1/-1"><div class="big">🍳</div><p>No encontramos esa receta</p><span>Prueba con otro nombre o quita algún filtro.</span></div>`;
+}
+
+/* ---- pantalla FILTROS ---- */
+function buildFiltros(){
+  const cc={}; DATA.forEach(d=>cc[d.country]=(cc[d.country]||0)+1);
+  const ic=ING_DEFS.map(g=>[g,DATA.filter(d=>ingLines(d).some(l=>g.re.test(l))).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const hc=st.health&&COND_BY_ID[st.health];
+  const n=getFiltered().length;
+  $('#s-filtros').innerHTML=`
+  <div class="fsec"><h2>País</h2><select class="sel" id="fCountry"><option value="Todos">Todos los países (${DATA.length})</option>${Object.keys(COUNTRY_FLAG).filter(c=>cc[c]).map(c=>`<option value="${esc(c)}" ${st.country===c?'selected':''}>${esc(c)} (${cc[c]})</option>`).join('')}</select></div>
+  <div class="fsec"><h2>Ingredientes</h2><select class="sel" id="fIng"><option value="">Añadir ingrediente…</option>${ic.filter(([g])=>!st.ings.includes(g.name)).map(([g,k])=>`<option value="${esc(g.name)}">${esc(g.name)} (${k})</option>`).join('')}</select>${st.ings.length?`<div class="chips">${st.ings.map((x,i)=>`<button class="chip on" style="--ca:var(--verde)" data-rmi="${i}">${esc(x)} ✕</button>`).join('')}</div>`:''}</div>
+  <div class="fsec"><h2>Salud</h2><select class="sel" id="fHealth"><option value="">Sin filtro de salud</option>${COND.map(c=>`<option value="${c.id}" ${st.health===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('')}</select>
+  ${hc?`<div class="chips"><button class="chip ${st.hmode==='safe'?'on':''}" style="--ca:var(--verde)" data-hm="safe">Sin aviso</button>${hc.helpFn?`<button class="chip ${st.hmode==='help'?'on':''}" style="--ca:var(--verde)" data-hm="help">Con ingredientes sugeridos</button>`:''}<button class="chip ${st.hmode==='all'?'on':''}" style="--ca:var(--rosa)" data-hm="all">Mostrar todas</button></div>
+  <div class="hinfo"><div class="t">${hc.emoji} ${esc(hc.name)}</div><b>Suele sugerirse incluir</b><p>${esc(hc.prefer)}</p><b>Conviene prestar atención a</b><p>${esc(hc.limit)}</p></div>
+  <div class="disc">Información orientativa. No reemplaza el consejo de tu médico o nutricionista. Las recetas se clasifican automáticamente según sus ingredientes: si tienes una alergia o enfermedad, revisa siempre la receta y las etiquetas.</div>`:''}</div>
+  <div class="fsec"><h2>Ordenar por</h2><select class="sel" id="fSort">${[['az','A–Z'],['za','Z–A'],['rapidas','Más rápidas'],['lentas','Más lentas'],['facil','Más fáciles'],['porciones','Más porciones']].map(([v,l])=>`<option value="${v}" ${st.sort===v?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="stickybar"><button class="btn rosa full" data-act="showres">Ver ${n} receta${n===1?'':'s'}</button></div>`;
+  const on=(id,fn)=>{ const e=$(id); if(e) e.addEventListener('change',()=>{fn(e.value);buildFiltros();updateBadges();refreshRecetas();}); };
+  on('#fCountry',v=>st.country=v);
+  on('#fIng',v=>{ if(v) st.ings.push(v); });
+  on('#fHealth',v=>{ st.health=v; st.hmode='safe'; });
+  on('#fSort',v=>st.sort=v);
+}
+
+/* ---- pantalla FAVORITOS ---- */
+function buildFavs(){
+  const items=DATA.filter(d=>favs.has(slug(d.title))).sort((a,b)=>a.title.localeCompare(b.title));
+  $('#s-favs').innerHTML=items.length?`<div class="count mono">${items.length} receta${items.length===1?'':'s'} guardada${items.length===1?'':'s'}</div><div class="grid">${items.map(card).join('')}</div>`
+   :`<div class="empty"><div class="big">♡</div><p>Aún no tienes favoritos</p><span>Toca el corazón de una receta para guardarla aquí.</span><br><button class="btn" style="margin-top:16px" data-go="recetas">Explorar recetas</button></div>`;
+}
+
+/* ---- pantalla PLAN ---- */
+function todayIdx(){ return (new Date().getDay()+6)%7; }
+function savePlan(){ LS.set('recetario_plan_app',plan); }
+function buildPlan(){
+  const filled=DAYS.filter(d=>plan[d]&&byTitle(plan[d])).length;
+  $('#s-plan').innerHTML=`<div class="sumrow"><p>${filled} de 7 días planificados</p>${filled?'<button class="aflink" data-act="clearplan">Limpiar semana</button>':''}</div>`+
+  DAYS.map((day,i)=>{
+    const d=plan[day]&&byTitle(plan[day]);
+    const tag=i===todayIdx()?'<small>HOY</small>':'';
+    return d?`<div class="dayrow ${i===todayIdx()?'today':''}"><div class="dlabel"><b>${day.slice(0,3)}</b>${tag}</div><button style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:none;background:none;text-align:left" data-open="${slug(d.title)}">${miniThumb(d)}<div class="dtxt"><h3>${esc(d.title)}</h3><span>⏱ ${esc(d.time)} · 🔥 ${esc(d.kcal)}${typeof d.kcal==='number'?' kcal':''}</span></div></button><button class="dx" data-pick="${day}" aria-label="Cambiar">⇄</button><button class="dx" data-unplan="${day}" aria-label="Quitar">✕</button></div>`
+     :`<div class="dayrow ${i===todayIdx()?'today':''}"><div class="dlabel"><b>${day.slice(0,3)}</b>${tag}</div><button class="dadd" data-pick="${day}">＋ Añadir receta</button></div>`;
+  }).join('')+(filled?`<div class="stickybar"><button class="btn rosa full" data-go="compras">🛒 Ver lista de compras</button></div>`:'');
+}
+function pickSheet(day){
+  openSheet(`Receta del ${day.toLowerCase()}`,`<p class="sub">Busca y toca una receta para asignarla.</p><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="pq" type="search" placeholder="Buscar…" autocomplete="off"></div><div class="plist" id="plist"></div>`,()=>{
+    const draw=()=>{ const q=norm($('#pq').value.trim()); let it=DATA.filter(d=>!q||norm(d.title+' '+d.country+' '+d.cat).includes(q)).sort((a,b)=>a.title.localeCompare(b.title)); const more=it.length>40; it=it.slice(0,40);
+      $('#plist').innerHTML=it.map(d=>`<button class="prow" data-assign="${slug(d.title)}">${miniThumb(d)}<div><h4>${esc(d.title)}</h4><small>${esc(d.country)} · ${esc(d.time)}</small></div></button>`).join('')+(more?'<p class="sub" style="text-align:center;margin-top:10px">Escribe para ver más…</p>':'')||'<p class="sub">Sin resultados.</p>'; };
+    $('#pq').addEventListener('input',draw); draw();
+    $('#plist').addEventListener('click',e=>{ const b=e.target.closest('[data-assign]'); if(!b) return; plan[day]=BYID[b.dataset.assign].title; savePlan(); popLayer(); refreshAll(); toast('Añadida al '+day.toLowerCase()); });
+  });
+}
+function daySheet(d){
+  openSheet('Añadir al plan',`<p class="sub">¿Qué día quieres cocinar <b>${esc(d.title)}</b>?</p><div class="daygrid">${DAYS.map(day=>{const mine=plan[day]===d.title;const cur=plan[day]&&!mine?plan[day]:'';return `<button class="daybtn ${mine?'mine':''}" data-day="${day}"><b>${day}</b><small>${mine?'✓ Aquí (toca para quitar)':(cur?'Reemplaza: '+esc(cur):'Libre')}</small></button>`}).join('')}</div>`,()=>{
+    $('.daygrid').addEventListener('click',e=>{ const b=e.target.closest('[data-day]'); if(!b) return; const day=b.dataset.day; if(plan[day]===d.title){delete plan[day];toast('Quitada del plan');}else{plan[day]=d.title;toast('Añadida al '+day.toLowerCase());} savePlan(); popLayer(); refreshAll(); refreshDetailPlanBtn(); });
+  });
+}
+
+/* ---- pantalla COMPRAS ---- */
+function planItems(){ return DAYS.filter(d=>plan[d]&&byTitle(plan[d])).map(day=>({day,d:byTitle(plan[day])})); }
+function saveChecks(){ LS.set('recetario_checks_app',checks); }
+function buildShop(){
+  const pi=planItems();
+  if(!pi.length){ $('#s-shop').innerHTML=`<div class="empty"><div class="big">🛒</div><p>Tu lista está vacía</p><span>Asigna recetas a los días de la semana y aquí aparecerán sus ingredientes.</span><br><button class="btn" style="margin-top:16px" data-go="plan">Ir al plan semanal</button></div>`; return; }
+  let tot=0,done=0;
+  const groups=pi.map(({day,d})=>`<div class="sgroup"><h2>${esc(d.title)}</h2><small>${day.toUpperCase()}</small>${d.ingredients.map((x,i)=>{const k=d.title+'|'+i;const c=!!checks[k];tot++;if(c)done++;return `<button class="sitem ${c?'done':''}" data-chk="${esc(k)}"><span class="box">${c?'✓':''}</span><span>${esc(x)}</span></button>`}).join('')}</div>`).join('');
+  $('#s-shop').innerHTML=`<div class="sumrow"><p>${done} de ${tot} ingredientes</p><button class="aflink" data-act="uncheck">Desmarcar todo</button></div>${groups}<div class="stickybar"><button class="btn rosa full" data-act="copyshop">Copiar lista</button></div>`;
+}
+function copyShop(){
+  const t=planItems().map(({day,d})=>day+' · '+d.title+'\n'+d.ingredients.filter((x,i)=>!checks[d.title+'|'+i]).map(x=>'□ '+x).join('\n')).join('\n\n');
+  const fb=()=>{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');toast('Lista copiada');}catch(e){toast('No se pudo copiar');} a.remove(); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>toast('Lista copiada')).catch(fb); else fb();
+}
+
+/* ---- DETALLE ---- */
+let curD=null, curTab='ing';
+function planDays(d){ return DAYS.filter(x=>plan[x]===d.title); }
+function planBtnLabel(d){ const p=planDays(d); return p.length?'📅 En tu plan: '+p.map(x=>x.slice(0,3)).join(', '):'📅 Añadir al plan'; }
+function refreshDetailPlanBtn(){ const b=$('#dPlan'); if(b&&curD) b.textContent=planBtnLabel(curD); }
+function openDetail(d){
+  curD=d; curTab='ing';
+  const id=slug(d.title), m=catMeta(d.cat), on=favs.has(id), el=$('#detail');
+  el.style.setProperty('--ca',m.color);
+  el.innerHTML=`<div class="dscroll"><div class="dhero">${thumb(d)}<div class="dtop"><button class="rbtn" data-act="back" aria-label="Volver">←</button><button class="rbtn heart2 ${on?'on':''}" data-fav="${id}" aria-label="Favorito">${on?'♥':'♡'}</button></div><div class="photo"><button data-act="photo">📷 ${customImages[id]?'Cambiar':'Subir'} foto</button>${customImages[id]?'<button data-act="rmphoto">✕</button>':''}</div><input type="file" accept="image/*" id="fileIn" style="display:none"></div>
+  <div class="dbody"><h2 class="serif">${esc(d.title)}</h2><div class="dcat mono" style="color:${m.color}">${flagImg(d.country)}${esc(d.cat.toUpperCase())} · ${esc(d.country.toUpperCase())}</div><p class="ddesc">${esc(d.desc)}</p>
+  <div class="dmeta mono"><div><span>Tiempo</span><strong>${esc(d.time)}</strong></div><div><span>Porciones</span><strong>${esc(d.servings)}</strong></div><div><span>Calorías</span><strong>${esc(d.kcal)}${typeof d.kcal==='number'?' kcal':''}</strong></div><div><span>Dificultad</span><strong>${esc(d.difficulty)}</strong></div></div>
+  <div class="dact"><button class="btn soft" id="dPlan" data-act="addplan">${planBtnLabel(d)}</button><button class="btn" data-act="cook">👩‍🍳 Modo cocina</button></div>
+  <div class="tabs" id="dtabs"><button data-tab="ing" class="on">Ingredientes</button><button data-tab="pre">Preparación</button><button data-tab="sal">Salud${d._h.avoid.length?'<span class="tbadge" style="position:static;display:inline-flex;margin-left:6px;background:var(--miel)">'+d._h.avoid.length+'</span>':''}</button></div>
+  <div id="dtab"></div></div></div>`;
+  renderTab();
+  el.classList.add('open'); el.querySelector('.dscroll').scrollTop=0;
+  pushLayer(()=>{ el.classList.remove('open'); curD=null; });
+  $('#fileIn').addEventListener('change',async e=>{ const f=e.target.files[0]; if(f) await uploadPhoto(d,f); });
+}
+function renderTab(){
+  const d=curD; if(!d) return; const box=$('#dtab');
+  $('#dtabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===curTab));
+  if(curTab==='ing') box.innerHTML=`<ul class="ing-list">${d.ingredients.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`;
+  else if(curTab==='pre') box.innerHTML=`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;
+  else {
+    let h='';
+    if(d._h.avoid.length) h+=d._h.avoid.map(a=>{const c=COND_BY_ID[a.id];return `<div class="warn-card"><div class="warn-title">⚠ ${esc(c.name)}</div><p>${esc(c.avoidWhy)} <b>Lleva:</b> ${esc(a.t.join(', '))}.</p><p><b>Idea para adaptarla:</b> ${esc(c.swap)}</p><button class="go-cond" data-cond="${c.id}">Ver recetas sin ese aviso →</button></div>`}).join('');
+    else h+='<div class="ok-card">No detectamos alertas comunes en esta receta. Revisa siempre tus alergias o indicaciones específicas.</div>';
+    if(d._h.help.length) h+='<div class="good-card"><div class="warn-title">✓ Ingredientes que suelen sugerirse si tienes:</div>'+d._h.help.map(x=>{const c=COND_BY_ID[x.id];return `<p><b>${esc(c.name)}</b> — ${esc(c.helpWhy)} <span style="color:var(--ink-soft)">(${esc(x.t.join(', '))})</span></p>`}).join('')+'</div>';
+    h+=`<div class="sec-t">Recomendaciones</div><ul class="tips">${d._h.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="fine mono">Información orientativa. No reemplaza el consejo de tu médico o nutricionista; si tienes una enfermedad o alergia, consúltalo antes de cambiar tu alimentación.</p>`;
+    box.innerHTML=h;
+  }
+}
+async function uploadPhoto(d,file){
+  const id=slug(d.title); let url;
+  try{ url=await fileToResizedDataURL(file); }catch(e){ toast('No se pudo leer esa imagen'); return; }
+  customImages[id]=url; try{ await IDB.set(id,url); }catch(e){}
+  refreshAll(); if(curD===d){ const t=curTab; const sc=$('#detail .dscroll').scrollTop; const el=$('#detail'); layers.pop(); const keep=el.classList.contains('open'); openDetailKeep(d,t,sc); }
+  toast('Foto guardada');
+}
+function openDetailKeep(d,tab,sc){ // reabre el detalle sin apilar otra capa extra
+  const was=layers.length; openDetail(d); if(layers.length>was) { /* ok */ } curTab=tab; renderTab(); $('#detail .dscroll').scrollTop=sc;
+}
+async function removePhoto(d){ const id=slug(d.title); try{await IDB.del(id)}catch(e){} delete customImages[id]; refreshAll(); const t=curTab; layers.pop(); openDetailKeep(d,t,0); }
+
+/* ---- MODO COCINA ---- */
+function cookMode(d){
+  let i=0; const el=$('#cook');
+  const draw=()=>{ el.innerHTML=`<div class="topbar"><h1 class="serif" style="font-size:24px">${esc(d.title)}</h1><button class="top-btn ghost" data-act="closecook">Cerrar</button></div><div class="prog"><i style="width:${(i+1)/d.steps.length*100}%"></i></div><div class="cookbody"><div class="n">Paso ${i+1} de ${d.steps.length}</div><p>${esc(d.steps[i])}</p></div><div class="cookbar"><button class="btn soft" data-cook="prev" ${i===0?'disabled':''}>← Anterior</button><button class="btn" data-cook="next">${i===d.steps.length-1?'Terminar ✓':'Siguiente →'}</button></div>`; };
+  draw(); el.classList.add('open'); pushLayer(()=>el.classList.remove('open'));
+  el.onclick=e=>{ const b=e.target.closest('[data-cook],[data-act="closecook"]'); if(!b) return; if(b.dataset.act==='closecook'){popLayer();return;} if(b.dataset.cook==='prev'){ if(i>0){i--;draw();} } else { if(i===d.steps.length-1){popLayer();toast('¡Buen provecho! 🍽');} else {i++;draw();} } };
+}
+
+/* ---- HOJAS ---- */
+function openSheet(title,html,mount){
+  const b=$('#sback'); $('#sheet').innerHTML=`<div class="grab"></div><h3 class="serif">${esc(title)}</h3>${html}`;
+  b.classList.add('open'); pushLayer(()=>b.classList.remove('open')); if(mount) mount();
+}
+$('#sback').addEventListener('click',e=>{ if(e.target.id==='sback') popLayer(); });
+function newRecipeSheet(){
+  openSheet('Crear receta',`<p class="sub">Se guarda en tu celular.</p><form class="form" id="nf"><label class="field">Nombre<input name="title" required maxlength="70"></label><div class="two"><label class="field">País<input name="country" value="Ecuador" required></label><label class="field">Categoría<select name="cat">${Object.keys(CATS).map(c=>`<option>${esc(c)}</option>`).join('')}</select></label></div><div class="two"><label class="field">Tiempo<input name="time" placeholder="30 min" required></label><label class="field">Porciones<input name="servings" type="number" min="1" max="30" value="4" required></label></div><label class="field">Dificultad<select name="difficulty"><option>Fácil</option><option>Media</option><option>Difícil</option></select></label><label class="field">Descripción<input name="desc" required maxlength="180"></label><label class="field">Ingredientes (uno por línea)<textarea name="ingredients" rows="5" required></textarea></label><label class="field">Preparación (un paso por línea)<textarea name="steps" rows="5" required></textarea></label><button class="btn rosa full">Guardar receta</button></form>`,()=>{
+    $('#nf').onsubmit=e=>{ e.preventDefault(); const f=new FormData(e.target); const cl=v=>String(v||'').trim().replace(/[<>]/g,'');
+      const title=cl(f.get('title')); if(DATA.some(d=>norm(d.title)===norm(title))){ toast('Ya existe una receta con ese nombre'); return; }
+      const ingredients=cl(f.get('ingredients')).split('\n').map(x=>x.trim()).filter(Boolean), steps=cl(f.get('steps')).split('\n').map(x=>x.trim()).filter(Boolean);
+      if(!ingredients.length||!steps.length){ toast('Añade ingredientes y pasos'); return; }
+      const d={title,country:cl(f.get('country')),cat:String(f.get('cat')),time:cl(f.get('time')),servings:String(f.get('servings')),difficulty:String(f.get('difficulty')),desc:cl(f.get('desc')),ingredients,steps,kcal:'—',icon:'soup',wiki:title};
+      prepareCustom(d); custom.push(d); DATA.push(d); BYID[slug(title)]=d; LS.set('recetario_custom_v3',custom.map(({_ing,_t,_all,_h,...r})=>r));
+      popLayer(); refreshAll(); toast('Receta guardada'); };
+  });
+}
+
+/* ---- navegación ---- */
+const TITLES={recetas:'El Recetario',filtros:'Filtros',favs:'Favoritos',plan:'Plan semanal',shop:'Lista de compras'};
+const SCR={recetas:'#s-recetas',filtros:'#s-filtros',favs:'#s-favs',plan:'#s-plan',shop:'#s-shop'};
+const scrollPos={};
+function go(name){
+  name=({compras:'shop',favoritos:'favs'})[name]||name;
+  const prev=$(SCR[st.screen]); if(prev) scrollPos[st.screen]=prev.scrollTop;
+  st.screen=name;
+  Object.keys(SCR).forEach(k=>$(SCR[k]).classList.toggle('active',k===name));
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  const h=$('#ttl'); h.textContent=TITLES[name]; h.classList.toggle('brand-t',name==='recetas');
+  $('#btnAdd').hidden=name!=='recetas'; $('#btnClear').hidden=!(name==='filtros'&&filterCount()>0);
+  if(name==='filtros') buildFiltros(); if(name==='favs') buildFavs(); if(name==='plan') buildPlan(); if(name==='shop') buildShop(); if(name==='recetas') refreshRecetas();
+  $(SCR[name]).scrollTop=scrollPos[name]||0;
+}
+function updateBadges(){ const b=$('#bFiltros'); const n=filterCount(); b.textContent=n; b.hidden=!n; const f=$('#bFavs'); f.textContent=favs.size; f.hidden=!favs.size; $('#btnClear').hidden=!(st.screen==='filtros'&&n>0); }
+function refreshAll(){ updateBadges(); if(st.screen==='recetas') refreshRecetas(); else go(st.screen); }
+function toggleFav(id){ if(favs.has(id)) favs.delete(id); else favs.add(id); LS.set('recetarioFavs',[...favs]);
+  document.querySelectorAll('[data-fav="'+id+'"]').forEach(b=>{ const on=favs.has(id); b.classList.toggle('on',on); b.textContent=on?'♥':'♡'; });
+  updateBadges(); if(st.screen==='favs') buildFavs(); }
+
+document.addEventListener('click',e=>{
+  const t=e.target;
+  let b;
+  if((b=t.closest('[data-fav]'))){ e.stopPropagation(); toggleFav(b.dataset.fav); return; }
+  if((b=t.closest('.tabbar [data-go]'))){ closeAll(); go(b.dataset.go); return; }
+  if((b=t.closest('[data-go]'))){ go(b.dataset.go); return; }
+  if((b=t.closest('[data-cat]'))){ st.cat=b.dataset.cat; refreshRecetas(); return; }
+  if((b=t.closest('[data-rm]'))){ const k=b.dataset.rm; if(k==='country') st.country='Todos'; if(k==='ing') st.ings.splice(+b.dataset.i,1); if(k==='health'){ st.health=''; st.hmode='safe'; } updateBadges(); refreshRecetas(); return; }
+  if((b=t.closest('[data-rmi]'))){ st.ings.splice(+b.dataset.rmi,1); buildFiltros(); updateBadges(); refreshRecetas(); return; }
+  if((b=t.closest('[data-hm]'))){ st.hmode=b.dataset.hm; buildFiltros(); refreshRecetas(); return; }
+  if((b=t.closest('[data-tab]'))){ curTab=b.dataset.tab; renderTab(); return; }
+  if((b=t.closest('[data-cond]'))){ const c=COND_BY_ID[b.dataset.cond]; st.health=c.id; st.hmode='safe'; st.cat='Todas'; st.country='Todos'; st.ings=[]; st.q=''; closeAll(); updateBadges(); go('recetas'); const q=$('#q'); if(q) q.value=''; toast('Mostrando recetas sin aviso de '+c.short.toLowerCase()); return; }
+  if((b=t.closest('[data-pick]'))){ pickSheet(b.dataset.pick); return; }
+  if((b=t.closest('[data-unplan]'))){ delete plan[b.dataset.unplan]; savePlan(); buildPlan(); return; }
+  if((b=t.closest('[data-chk]'))){ const k=b.dataset.chk; if(checks[k]) delete checks[k]; else checks[k]=1; saveChecks(); const sp=$('#s-shop').scrollTop; buildShop(); $('#s-shop').scrollTop=sp; return; }
+  if((b=t.closest('[data-open]'))){ const d=BYID[b.dataset.open]; if(d) openDetail(d); return; }
+  if((b=t.closest('[data-act]'))){
+    switch(b.dataset.act){
+      case 'back': popLayer(); break;
+      case 'addplan': daySheet(curD); break;
+      case 'cook': cookMode(curD); break;
+      case 'photo': $('#fileIn').click(); break;
+      case 'rmphoto': removePhoto(curD); break;
+      case 'editf': go('filtros'); break;
+      case 'clearf': clearFilters(); updateBadges(); refreshRecetas(); break;
+      case 'showres': go('recetas'); break;
+      case 'clearplan': plan={}; savePlan(); buildPlan(); break;
+      case 'uncheck': checks={}; saveChecks(); buildShop(); break;
+      case 'copyshop': copyShop(); break;
+    }
+  }
+});
+$('#btnAdd').addEventListener('click',newRecipeSheet);
+$('#btnClear').addEventListener('click',()=>{ clearFilters(); updateBadges(); buildFiltros(); refreshRecetas(); $('#btnClear').hidden=true; toast('Filtros limpiados'); });
+
+/* ---- fotos de Wikipedia ---- */
+let rT=null; const soon=()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(st.screen==='recetas') { const sp=$('#s-recetas').scrollTop; refreshRecetas(); $('#s-recetas').scrollTop=sp; } else if(st.screen==='favs'||st.screen==='plan'){ const sp=$(SCR[st.screen]).scrollTop; go(st.screen); $(SCR[st.screen]).scrollTop=sp; } },500); };
+const CACHE_KEY='wikiCache4'; let wikiCache={};
+function primeWiki(){ try{ const raw=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}'); for(const [k,v] of Object.entries(raw)) if(okThumb(v)) wikiCache[k]=v; }catch(e){} DATA.forEach(d=>{ const t=wikiTerm(d); if(t&&wikiCache[t]) wikiImages[slug(d.title)]=wikiCache[t]; }); }
+function saveWiki(){ try{ localStorage.setItem(CACHE_KEY,JSON.stringify(wikiCache)); }catch(e){} }
+async function loadAllWiki(){
+  const apply=()=>{ let ch=false; DATA.forEach(d=>{ const t=wikiTerm(d),id=slug(d.title); if(t&&wikiCache[t]&&!wikiImages[id]){ wikiImages[id]=wikiCache[t]; ch=true; } }); if(ch) soon(); };
+  apply();
+  const pending=[...new Set(DATA.filter(d=>!wikiImages[slug(d.title)]).map(wikiTerm).filter(Boolean))];
+  const plain=pending.filter(t=>!t.startsWith('en:')); const chunks=[]; for(let k=0;k<plain.length;k+=40) chunks.push(plain.slice(k,k+40));
+  await Promise.all(chunks.map(batchThumbs)); apply(); saveWiki();
+  const left=[...new Set(DATA.filter(d=>!wikiImages[slug(d.title)]).map(wikiTerm).filter(Boolean))];
+  async function worker(){ while(left.length){ const t=left.shift(); if(wikiCache[t]) continue; let src=null; for(let k=0;k<2&&!src;k++){ src=await fetchWikiThumb(t); if(!src) await new Promise(r=>setTimeout(r,250)); } if(src){ wikiCache[t]=src; apply(); } } }
+  await Promise.all(Array.from({length:8},worker)); saveWiki();
+}
+
+/* ---- inicio ---- */
+(async function init(){
+  buildRecetas(); go('recetas'); updateBadges();
+  await loadCustomImages(); primeWiki(); refreshAll();
+  if(new URLSearchParams(location.search).get('go')==='plan') go('plan');
+  loadAllWiki();
+})();
+
+</script></body></html>
